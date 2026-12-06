@@ -6,6 +6,36 @@ plus our build increment (e.g. `1.7.5+001`; the counter is zero-padded to three 
 `1.7.4+050` onwards, so builds sort in order). This fork installs side-by-side with upstream under
 the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+020 — 2026-12-06
+
+### New since 1.7.5+017
+
+Built on upstream Material Files **1.7.5**. (Builds `+018` and `+019` were steps of the same work
+and were not released.)
+
+#### 🗜 Multi-volume RAR archives
+
+- **A RAR split over several volumes opens and unpacks.** Entering one used to end in “Bad RAR
+  file”, because only the one volume was read; now all volumes are found beside it and read as one
+  archive, so its content can be browsed, selected and unpacked like that of any other archive.
+- **Any volume is a way in** — `part1.rar`, `part2.rar`, … all open the same, whole archive.
+- **Both namings are understood:** `name.part1.rar`, `name.part2.rar` … (with any number of
+  digits), and the older `name.rar` followed by `name.r00`, `name.r01` ….
+- **Padded volumes are read correctly.** Uploaders often leave filler bytes behind a volume’s end
+  marker; each volume is now read only up to that marker, for RAR 4 and RAR 5 alike. Without this
+  the first step into the next volume failed.
+- **Archives that are merely named like volumes stay separate:** a file is treated as a volume
+  only when its RAR header says that it is one.
+- **The progress box names the volume being read.** While a split archive is unpacked, the “from”
+  line moves on from one volume to the next.
+- Files larger than 4 GB that run across volumes are handled, and unpacking stays a single pass
+  over the archive.
+
+#### 📦 Packaging
+
+- `shiroikuma-shoruikanri_1.7.5+020_arm64-v8a.apk` — signed release, arm64-v8a, app ID
+  `shiroikuma.shoruikanri`, version code 400020.
+
 ## 1.7.5+017 — 2026-11-27
 
 ### New since 1.7.5+016
