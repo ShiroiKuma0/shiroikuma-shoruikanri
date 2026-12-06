@@ -102,9 +102,7 @@ class SkExtractProgressDialogFragment : AppCompatDialogFragment() {
             return
         }
         applySkUi()
-        binding.sourceText.text = getString(
-            R.string.sk_extract_progress_source_format, session.sourceName
-        )
+        renderSource()
         binding.targetText.text = getString(
             R.string.sk_extract_progress_target_format, session.targetDirectory.toString()
         )
@@ -244,8 +242,20 @@ class SkExtractProgressDialogFragment : AppCompatDialogFragment() {
         }
     }
 
+    // A split archive is read volume after volume: the line names the one being read.
+    private fun renderSource() {
+        val session = session ?: return
+        val text = getString(
+            R.string.sk_extract_progress_source_format, session.currentSourceName
+        )
+        if (binding.sourceText.text?.toString() != text) {
+            binding.sourceText.text = text
+        }
+    }
+
     private fun renderElapsed() {
         val session = session ?: return
+        renderSource()
         binding.elapsedText.text = getString(
             R.string.sk_extract_progress_elapsed_format,
             SkExtractProgress.formatDuration(session.elapsedMillis / 1000)
