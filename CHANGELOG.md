@@ -6,6 +6,27 @@ plus our build increment (e.g. `1.7.5+001`; the counter is zero-padded to three 
 `1.7.4+050` onwards, so builds sort in order). This fork installs side-by-side with upstream under
 the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+021 — 2026-12-06
+
+### New since 1.7.5+020
+
+Built on upstream Material Files **1.7.5**, now at upstream commit `93c33396` (2026-10-15) — one
+commit past the base of `1.7.5+020`. The fork’s own features are unchanged.
+
+#### 🌐 SMB server scan (from upstream)
+
+- **The scan for SMB servers on the local network no longer drops servers it has found.** In
+  “Add storage → SMB server”, a server found while the scan was still running could vanish from
+  the list again, because each result was added to a stale copy of the list; the list is now built
+  up in one place and every server found stays in it. (Upstream bug #1649.)
+- Servers found by an earlier scan stay listed, in their old order, while a new scan runs, and are
+  removed at its end only if they were not found again.
+
+#### 📦 Packaging
+
+- `shiroikuma-shoruikanri_1.7.5+021_arm64-v8a.apk` — signed release, arm64-v8a, app ID
+  `shiroikuma.shoruikanri`, version code 400021.
+
 ## 1.7.5+020 — 2026-12-06
 
 ### New since 1.7.5+017
