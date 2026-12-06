@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+017`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+020`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -57,7 +57,9 @@ Every long file operation opens a **progress box** over the still-visible file l
 time, with **Cancel** and **Hide** — hidden, the job lives on in its notification, and a tap brings
 the box back. The **name of the item being produced can be edited while the job runs** and is
 applied the moment it is complete. Archives are **extracted in a single pass** instead of being
-re-read for every entry, which makes many-file and solid RAR archives far quicker. **Packing works
+re-read for every entry, which makes many-file and solid RAR archives far quicker. **A RAR split
+over several volumes** opens from any of its parts and unpacks from all of them — padded volumes
+included — while the box names the part being read. **Packing works
 like copying:** select, tap the pack icon, walk to the target directory, tap **Pack here**.
 
 ## 🔭 Six listing views + per-directory styling
