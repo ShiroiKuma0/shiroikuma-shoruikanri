@@ -12,6 +12,7 @@
 
 package me.zhanghai.android.files.filejob
 
+import me.zhanghai.android.files.provider.archive.archiver.SkRarVolumes
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
@@ -98,6 +99,8 @@ object SkExtractProgress {
         val kind: Kind,
         // Where the items come from: the archive of an extraction, else their directory.
         val sourceName: String,
+        // The archive of an extraction.
+        private val archiveFile: Path?,
         val targetDirectory: Path,
         // Only a job that produces one item has one name to edit.
         val isRenamable: Boolean
@@ -107,6 +110,11 @@ object SkExtractProgress {
         )
         val liveData: LiveData<Snapshot>
             get() = _liveData
+
+        /** [sourceName], or the volume of a split archive that is being read right now. */
+        val currentSourceName: String
+            get() = archiveFile?.let { SkRarVolumes.readingVolume(it) }?.fileName?.toString()
+                ?: sourceName
 
         private val startMillis = SystemClock.elapsedRealtime()
 
@@ -305,7 +313,10 @@ object SkExtractProgress {
             Kind.EXTRACT, Kind.COPY, Kind.MOVE -> sources.size == 1
             Kind.ARCHIVE -> true
         }
-        val session = Session(job.id, kind, sourceName, targetDirectory, isRenamable)
+        val session = Session(
+            job.id, kind, sourceName, if (kind == Kind.EXTRACT) first.archiveFile else null,
+            targetDirectory, isRenamable
+        )
         sessions[job.id] = session
         job.skProgress = session
         job.skContentIntent = PendingIntent.getActivity(

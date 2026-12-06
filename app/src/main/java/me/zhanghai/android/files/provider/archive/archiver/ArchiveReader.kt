@@ -172,7 +172,8 @@ object ArchiveReader {
                 return null
             }
             val charset = archiveFileNameCharset
-            val archive = (opened ?: openArchive(file, passwords).also { opened = it }).first
+            val archive =
+                (opened ?: openArchive(file, passwords, true).also { opened = it }).first
             try {
                 while (true) {
                     val current = archive.readEntry(charset)
@@ -287,10 +288,20 @@ object ArchiveReader {
     @Throws(IOException::class)
     private fun openArchive(
         file: Path,
-        passwords: List<String>
+        passwords: List<String>,
+        // 白い熊 fork: an extraction tells which volume of a split archive it is reading.
+        isExtraction: Boolean = false
     ): Pair<ReadArchive, ArchiveCloseable> {
+        // 白い熊 fork: a volume of a split RAR stands for all of its volumes, read as one.
+        val volumes = SkRarVolumes.of(file)
         val channel = try {
-            CacheSizeSeekableByteChannel(file.newByteChannel())
+            CacheSizeSeekableByteChannel(
+                if (volumes != null) {
+                    SkRarVolumes.newByteChannel(volumes, if (isExtraction) file else null)
+                } else {
+                    file.newByteChannel()
+                }
+            )
         } catch (e: Exception) {
             e.printStackTrace()
             null
@@ -307,7 +318,8 @@ object ArchiveReader {
                 }
             }
         }
-        val inputStream = file.newInputStream()
+        val inputStream =
+            if (volumes != null) SkRarVolumes.newInputStream(volumes) else file.newInputStream()
         var successful = false
         try {
             val archive = ReadArchive(inputStream, passwords)
