@@ -117,6 +117,18 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Multi-volume RAR** (2026-12-06, shipped in `1.7.5+020`).
+  `provider/archive/archiver/SkRarVolumes.kt`: `ArchiveReader.openArchive` asks `SkRarVolumes.of`
+  for the volumes of the file (`name.partN.rar`, or `name.rar` + `name.r00` …; only when the RAR
+  header carries the volume flag) and hands libarchive one channel over all of them — which is
+  all libarchive's own `archive_read_open_filenames` does. **Each volume but the last is cut at
+  its end-of-archive header** (`volumeEnd`, RAR 4 and RAR 5): uploaders pad volumes behind it,
+  and libarchive takes the padding for a broken header ("Bad RAR file"). The channel an
+  extraction opens records the volume it reads (`readingVolume`), which the progress dialog shows
+  in its source line. Testable on the PC without the data: sparse files of the true sizes around
+  the first and last kilobyte of each volume, listed through the desktop `libarchive.so` with
+  `ctypes`.
+
 - **Share dialog redrawn like the open-with dialog** (2026-11-27, shipped in `1.7.5+017`).
   `skui/SkShareDialog.kt`: the title with the share icon, then every target — apps, Termux script
   targets, "AutoShare command…", "Add Termux script…" — as an outlined pill with its own icon, in
