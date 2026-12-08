@@ -1,10 +1,24 @@
 # Changelog — 白い熊 書類管理
 
 All notable fork changes layered on top of [Material Files](https://github.com/zhanghai/MaterialFiles)
-by Hai Zhang. Versions are `<upstream version>+<fork build>` — the upstream version this fork tracks,
-plus our build increment (e.g. `1.7.5+001`; the counter is zero-padded to three digits from
-`1.7.4+050` onwards, so builds sort in order). This fork installs side-by-side with upstream under
-the app ID `shiroikuma.shoruikanri`.
+by Hai Zhang, newest on top. Versions are
+`<upstream version>+<base commit date>.<HH-MM>.g<upstream base sha>+<fork build>` — upstream’s
+version, the upstream commit the fork is rebased on (UTC), and our build counter, zero-padded to
+three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
+installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
+
+## Unreleased
+
+### 白い熊 書類管理
+
+- **The version names the upstream commit the build sits on.** From this build on the version is
+  `1.7.5+2026-10-15.07-33.g93c33396+022`: upstream Material Files 1.7.5, rebased on upstream’s
+  commit `93c33396` of 2026-10-15 07:33 UTC, our build 22. Upstream moves between its releases,
+  and the version alone did not say how far the fork had followed it.
+- The version code is our own plain number, one higher with every build (`400022` for this one),
+  no longer computed from upstream’s code and the build counter.
+- The build never overwrites an APK that already exists.
+- This changelog moved from `CHANGELOG.md` to `CHANGELOG-shiroikuma.md`.
 
 ## 1.7.5+021 — 2026-12-06
 

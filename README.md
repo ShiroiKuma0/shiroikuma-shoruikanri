@@ -162,7 +162,7 @@ Termux script, with one-tap share tiles.
 - **FOSS & independent** — Firebase Analytics/Crashlytics stripped out, arm64-v8a, signed and
   released on its own, installed alongside the official app.
 
-See [`CHANGELOG.md`](CHANGELOG.md) for the complete, detailed list of everything this fork adds.
+See [`CHANGELOG-shiroikuma.md`](CHANGELOG-shiroikuma.md) for the complete, detailed list of everything this fork adds.
 
 ---
 
