@@ -7,18 +7,33 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
-## Unreleased
+## 1.7.5+2026-10-15.07-33.g93c33396+022 — 2026-12-08
 
 ### 白い熊 書類管理
 
-- **The version names the upstream commit the build sits on.** From this build on the version is
+The app works exactly as `1.7.5+021` does; this release changes how the fork is versioned and
+built.
+
+- **The version names the upstream commit the build sits on.** The version is now
   `1.7.5+2026-10-15.07-33.g93c33396+022`: upstream Material Files 1.7.5, rebased on upstream’s
   commit `93c33396` of 2026-10-15 07:33 UTC, our build 22. Upstream moves between its releases,
-  and the version alone did not say how far the fork had followed it.
-- The version code is our own plain number, one higher with every build (`400022` for this one),
-  no longer computed from upstream’s code and the build counter.
-- The build never overwrites an APK that already exists.
-- This changelog moved from `CHANGELOG.md` to `CHANGELOG-shiroikuma.md`.
+  and `1.7.5+021` alone did not say how far the fork had followed it. The About screen and the
+  APK name carry the same string.
+- **The version code is our own plain number**, one higher with every build (`400022` for this
+  one, after `400021`), no longer computed as upstream’s code × 10000 plus the build counter.
+  Upstream’s own `versionCode` / `versionName` lines stay as upstream writes them, and the fork
+  overrides them right after — one conflict point less on every upstream sync. The counter will
+  start again at `+000` whenever the fork moves to a new upstream commit.
+- **A build never overwrites an APK that already exists**; it stops instead.
+- **The release key is read from the gitignored `keystore.properties`** (it was upstream’s
+  `signing.properties`); upstream’s `signing.gradle` is untouched. The key is the same, so this
+  version installs over `1.7.5+021` as an update.
+- This changelog moved from `CHANGELOG.md` to `CHANGELOG-shiroikuma.md`; the repository no
+  longer carries its own chat skills or chat settings.
+
+### Upstream Material Files 1.7.5 (`93c33396`)
+
+Nothing new: the base is the same upstream commit as in `1.7.5+021`.
 
 ## 1.7.5+021 — 2026-12-06
 
