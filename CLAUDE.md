@@ -16,13 +16,18 @@ This repository (`ShiroiKuma0/shiroikuma-shoruikanri`) is a fork. We track upstr
 ## Fork Workflow — READ THIS FIRST
 
 This is the most important section. The whole point of this repo is to maintain a small set of
-customizations on top of upstream and rebuild as upstream releases new versions.
+customizations on top of upstream and rebuild as upstream moves.
+
+**Sync, commit and release are the global skills “up”, “c”, “p”**, with this repository’s sheet
+`~/.claude/skills/up/repos/shiroikuma-shoruikanri.md` (build command, version, extra steps on a
+sync, what must survive one) and the rules `~/.claude/skills/up/RULES.md`.
 
 ### Git remotes & branches
 
 - `origin` → `git@github.com:ShiroiKuma0/shiroikuma-shoruikanri` — our fork (push here).
-- `upstream` → `https://github.com/zhanghai/MaterialFiles.git` — the original (read-only, for rebasing).
-- **`master`** mirrors upstream's `master`. We do **not** develop on it.
+- `upstream` → `https://github.com/zhanghai/MaterialFiles.git` — the original (fetch-only; its push
+  address is `DISABLED`).
+- **`master`** mirrors upstream's `master` (tracking `tip`). We do **not** develop on it.
 - **`custom`** is our development branch. **All our work lives here.** This is the default working branch.
 
 ### Our customizations (what makes this a fork)
@@ -33,7 +38,7 @@ customizations on top of upstream and rebuild as upstream releases new versions.
 | Installed app ID | `shiroikuma.shoruikanri` | `gradle.properties` → `APP_ID`, applied in `app/build.gradle` |
 | Code namespace | `me.zhanghai.android.files` (unchanged from upstream) | `app/build.gradle` |
 | App label | `白い熊 書類管理` everywhere | `sk_launcher_name` (manifest `android:label`) **and** `app_name` in `values/strings.xml` (locale overrides of `app_name` deleted — re-delete after upstream rebases) |
-| Fork versioning | `VERSION_NAME` / `VERSION_CODE` / `BUILD_NUMBER` | `gradle.properties` + fork logic in `app/build.gradle` |
+| Fork versioning | `BUILD_NUMBER` / `FORK_VERSION_CODE` + upstream-base pin | `gradle.properties` + fork lines after upstream's own in `app/build.gradle` |
 | ABI | arm64-v8a only (`ndk.abiFilters`) | `app/build.gradle` |
 | Signing | `shiroikuma-shoruikanri.jks` via gitignored `signing.properties` (upstream's own `signing.gradle` mechanism) | `~/.android-keystores/shiroikuma-shoruikanri.jks`, alias `shoruikanri` |
 | UI default palette | black `#000000` + **pure yellow `#FFFF00`** (never material `#FFEB3B`) | `SkUi.PALETTE_BLACK` / `SkUi.PALETTE_YELLOW` + `sk_theme.xml` |
@@ -49,61 +54,33 @@ changed application ID.
 
 ### Versioning & APK naming
 
-We base our version on upstream and add a fork increment (`BUILD_NUMBER`).
-
-- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` **track upstream** (currently `1.7.4` / `39`).
-- `BUILD_NUMBER` is **our** increment. It starts at `1` and bumps by `1` on every build with changes.
-  It is stored **unpadded** in `gradle.properties` (`BUILD_NUMBER=50`) — the padding below is applied
-  when the version string is built.
-- The `+N` part is **always zero-padded to three digits** (`+001`, `+014`, `+050`), so APKs sort in
-  build order in a file listing. This is the global `/after-build` rule; it applies to every build.
-- Fork `versionName` = `"<VERSION_NAME>+<NNN>"` (e.g. `1.7.4+001`).
-- Fork `versionCode` = `VERSION_CODE * 10000 + BUILD_NUMBER` (e.g. `39 * 10000 + 1 = 390001`) — a
-  number, so it is **not** padded.
-- Output APK filename = `shiroikuma-shoruikanri_<VERSION_NAME>+<NNN>_arm64-v8a.apk`
-  (e.g. `shiroikuma-shoruikanri_1.7.4+001_arm64-v8a.apk`).
-
-So the first build is `+001` (`390001`), the next build with changes is `+002` (`390002`), and so on.
-Builds up to `1.7.4+49` predate the padding and keep their unpadded names.
+- **Upstream tracking: `git`** — `custom` is rebased onto the tip of upstream's `master`, so the
+  fork versionName pins the upstream base:
+  `<upstream versionName>+<base commit date>.<HH-MM>.g<8-char base sha>+<NNN>` (UTC), e.g.
+  `1.7.5+2026-10-15.07-33.g93c33396+022`. See the global **git-versioning** skill.
+- Upstream's own `versionCode` / `versionName` lines in `defaultConfig` are left as upstream
+  writes them; the fork's two lines right after them override both.
+- `versionCode` = `FORK_VERSION_CODE` in `gradle.properties`: a plain number, one higher with
+  every build, never reset and computed from nothing.
+- `BUILD_NUMBER` (unpadded in `gradle.properties`, padded to three digits in the name) restarts
+  at `0` on every new base.
+- `buildApk` builds the signed release, copies it to
+  `~/tmp/shiroikuma-shoruikanri_<version>_arm64-v8a.apk` (refusing to overwrite an existing file)
+  and raises both numbers for the next build. Older builds keep their old names (`1.7.4+49` and
+  before unpadded, `1.7.5+021` and before without a pin).
+- Our changelog is `CHANGELOG-shiroikuma.md` (upstream has none).
 
 ### Building
 
 Requires **JDK 17+** (AGP 9.1) and the **Android SDK**. On this machine the default `java` is JDK 11,
-so builds must run with JDK 21:
-
-```bash
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildApk
-```
-
-(`sdk.dir` lives in the gitignored `local.properties` → `/home/shiroikuma/android-sdk`.) See the
-**build-apk** skill for the full build-and-push procedure.
-
-`buildApk` (defined in `app/build.gradle`):
-1. builds `assembleRelease` (signed via the gitignored `signing.properties`),
-2. copies the APK to `~/tmp/shiroikuma-shoruikanri_<version>_arm64-v8a.apk`,
-3. **auto-increments `BUILD_NUMBER`** in `gradle.properties` for the next build.
-
-### Rebasing onto a new upstream release
-
-When the user says a new upstream version is out, follow the **upstream-new-version** skill. In short:
-1. `git fetch upstream --tags`.
-2. Advance `master` to the new upstream release.
-3. Rebase `custom` onto `master`, preserving every customization in the table above.
-4. Set `VERSION_NAME` / `VERSION_CODE` to the new upstream values and **reset `BUILD_NUMBER` to `1`**.
-5. Build the new `+001` version with `./gradlew buildApk`; continue further changes as `+002`, `+003`, …
-
-### HARD RULES (do not violate)
-
-- **Never install APKs to the phone automatically.** After building, **ask** the user. Only when they
-  confirm, `adb push` the APK to `/sdcard/tmp/` (the user installs it manually from there). Do **not**
-  use `adb install`.
-- **Never commit or push on your own.** Develop and build, let the user test, and **only commit/push
-  when the user explicitly says "Push"**. Push goes to `origin` (`custom` branch).
+so builds run with JDK 21; the exact command is in the sheet. `< /dev/null` keeps upstream's
+`signing.gradle` from waiting on a console prompt when `signing.properties` is missing.
+(`sdk.dir` lives in the gitignored `local.properties`.)
 
 ## Build Commands
 
 ```bash
-./gradlew buildApk           # Our fork build: signed release APK → ~/tmp + bump BUILD_NUMBER (use this)
+./gradlew buildApk           # Our fork build: signed release APK → ~/tmp, raises BUILD_NUMBER + FORK_VERSION_CODE
 ./gradlew assembleRelease    # Build the release APK only (signed via signing.properties)
 ./gradlew assembleDebug      # Build a debug APK
 ./gradlew lint               # Run Android lint checks
@@ -220,19 +197,19 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   last visited path and prefers it over the args path when recreating the trail, so tabs restore
   their location after process death. "Open in new tab" is in the file context menu, "New tab" in
   the overflow; back closes the tab (when > 1) once the tab no longer handles it. Fork resources
-  are `sk_`-prefixed in new files. Notes for dual-pane:
+  are `sk_`-prefixed in new files. Notes:
   - `PasteState` needed **no hoisting** — upstream already keeps `_pasteStateLiveData` in a
-    `companion object` (`FileListViewModel.kt`), i.e. process-wide; cross-tab/pane paste works
+    `companion object` (`FileListViewModel.kt`), i.e. process-wide; cross-tab paste works
     as-is.
   - `FileListFragment.onActivityCreated` re-runs with a null `savedInstanceState` on every
     re-attach — it must look up child fragments instead of recreating them (fixed for
-    `NavigationFragment`); any future per-pane child fragments need the same care.
+    `NavigationFragment`); any future per-tab child fragments need the same care.
   - **Never read `viewModel.viewType` (or any `MediatorLiveData` `valueCompat`) before the view
     lifecycle is STARTED.** The mediator only computes its value once active, so it is still null
     during `onActivityCreated` (e.g. a tab `commitNow`) and in early menu-prepare after a restore —
     this crashed every new-tab "+" for tabs following the global view (fixed in `1.7.4+14`:
     `effectiveViewType` falls back to `Settings.FILE_LIST_VIEW_TYPE.valueCompat` until
-    `onViewTypeChanged` re-applies the real value). Dual-pane fragments will hit the same window.
+    `onViewTypeChanged` re-applies the real value).
 
 - **Audio mini-player** (2026-06-28, shipped in `1.7.4+41`). A floating mini-player for audio
   files (voice recordings, m4a), in `viewer/audio/`: `AudioPlayerDialogFragment` (a non-modal
@@ -246,7 +223,7 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   honoring a remembered `SkOpenWith` default first (so long-press → "Open with" → external still
   works and can be set default). Themeable from the 白い熊 UI page via the `AUDIO_PLAYER` slot
   group (background, title, time, controls; title/time carry font family/weight/size), applied in
-  `applySkUi()`. Not yet: prev/next across the folder, background-playback notification /
+  `applySkUi()`. Not yet: prev/next within the directory, background-playback notification /
   foreground service, playback speed.
 
 ## Architecture (orientation)
