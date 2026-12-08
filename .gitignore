@@ -8,3 +8,6 @@
 /signing.properties
 .DS_Store
 *.iml
+
+# 白い熊 fork: chat settings stay untracked (fork rules, heading 1).
+/.claude/settings.json
