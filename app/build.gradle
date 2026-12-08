@@ -8,6 +8,22 @@ apply plugin: 'kotlin-parcelize'
 
 apply from: '../signing.gradle'
 
+// 白い熊 fork: the release key is read from the gitignored keystore.properties (fork rules,
+// heading 5), with the same four keys upstream's signing.gradle reads from signing.properties
+// (storeFile, storePassword, keyAlias, keyPassword). Upstream's file stays untouched; its
+// values are overridden here when keystore.properties exists.
+def forkKeystoreFile = rootProject.file('keystore.properties')
+if (forkKeystoreFile.exists()) {
+    def forkKeystore = new Properties()
+    forkKeystoreFile.withInputStream { forkKeystore.load(it) }
+    android.signingConfigs.release.with {
+        storeFile rootProject.file(forkKeystore.getProperty('storeFile'))
+        storePassword forkKeystore.getProperty('storePassword')
+        keyAlias forkKeystore.getProperty('keyAlias')
+        keyPassword forkKeystore.getProperty('keyPassword')
+    }
+}
+
 // 白い熊 fork versioning (~/.claude/skills/up/RULES.md, heading 3). Upstream's own
 // versionCode / versionName lines in defaultConfig stay as upstream writes them; the fork
 // overrides them right after:

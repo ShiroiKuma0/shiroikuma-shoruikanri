@@ -184,6 +184,6 @@ Requires **JDK 17+** and the **Android SDK**. On a machine whose default `java` 
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildApk
 ```
 
-`buildApk` produces a signed release APK (signing via the gitignored `signing.properties`), copies it
+`buildApk` produces a signed release APK (signing via the gitignored `keystore.properties`), copies it
 to `~/tmp/`, and bumps the fork build number. See [`CLAUDE.md`](CLAUDE.md) for the full fork workflow —
 remotes and branches, versioning, and rebasing onto new upstream releases.

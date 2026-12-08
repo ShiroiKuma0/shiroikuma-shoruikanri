@@ -40,7 +40,7 @@ sync, what must survive one) and the rules `~/.claude/skills/up/RULES.md`.
 | App label | `白い熊 書類管理` everywhere | `sk_launcher_name` (manifest `android:label`) **and** `app_name` in `values/strings.xml` (locale overrides of `app_name` deleted — re-delete after upstream rebases) |
 | Fork versioning | `BUILD_NUMBER` / `FORK_VERSION_CODE` + upstream-base pin | `gradle.properties` + fork lines after upstream's own in `app/build.gradle` |
 | ABI | arm64-v8a only (`ndk.abiFilters`) | `app/build.gradle` |
-| Signing | `shiroikuma-shoruikanri.jks` via gitignored `signing.properties` (upstream's own `signing.gradle` mechanism) | `~/.android-keystores/shiroikuma-shoruikanri.jks`, alias `shoruikanri` |
+| Signing | `shiroikuma-shoruikanri.jks` via the gitignored `keystore.properties` (read in `app/build.gradle`, overriding upstream's `signing.gradle`) | `~/.android-keystores/shiroikuma-shoruikanri.jks`, alias `shoruikanri` |
 | UI default palette | black `#000000` + **pure yellow `#FFFF00`** (never material `#FFEB3B`) | `SkUi.PALETTE_BLACK` / `SkUi.PALETTE_YELLOW` + `sk_theme.xml` |
 
 The app ID is deliberately changed so this fork installs **alongside** upstream without conflict.
@@ -74,14 +74,14 @@ changed application ID.
 
 Requires **JDK 17+** (AGP 9.1) and the **Android SDK**. On this machine the default `java` is JDK 11,
 so builds run with JDK 21; the exact command is in the sheet. `< /dev/null` keeps upstream's
-`signing.gradle` from waiting on a console prompt when `signing.properties` is missing.
+`signing.gradle` from waiting on a console prompt when `keystore.properties` is missing.
 (`sdk.dir` lives in the gitignored `local.properties`.)
 
 ## Build Commands
 
 ```bash
 ./gradlew buildApk           # Our fork build: signed release APK → ~/tmp, raises BUILD_NUMBER + FORK_VERSION_CODE
-./gradlew assembleRelease    # Build the release APK only (signed via signing.properties)
+./gradlew assembleRelease    # Build the release APK only (signed via keystore.properties)
 ./gradlew assembleDebug      # Build a debug APK
 ./gradlew lint               # Run Android lint checks
 ```
