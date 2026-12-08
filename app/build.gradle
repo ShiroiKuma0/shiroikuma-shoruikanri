@@ -8,13 +8,43 @@ apply plugin: 'kotlin-parcelize'
 
 apply from: '../signing.gradle'
 
-// Fork versioning: VERSION_NAME / VERSION_CODE in gradle.properties track upstream,
-// BUILD_NUMBER is our increment (bumped by the buildApk task after every build). The "+N"
-// part is zero-padded to three digits so APKs sort in build order in a file listing.
+// 白い熊 fork versioning (~/.claude/skills/up/RULES.md, heading 3). Upstream's own
+// versionCode / versionName lines in defaultConfig stay as upstream writes them; the fork
+// overrides them right after:
+// - versionName = "<upstream versionName>+<base commit date>.<HH-MM>.g<8-char base sha>+<NNN>".
+//   The pin names the upstream commit custom is rebased on (merge-base of HEAD and master),
+//   dated by its committer time in UTC (git-versioning skill). NNN is BUILD_NUMBER, padded to
+//   three digits; it restarts at 000 on every new base.
+// - versionCode = FORK_VERSION_CODE, a plain number raised by one with every build.
+// buildApk raises both in gradle.properties after the build.
 def forkBuildNumber = project.property('BUILD_NUMBER').toInteger()
-def forkVersionName =
-        "${project.property('VERSION_NAME')}+${String.format('%03d', forkBuildNumber)}"
-def forkVersionCode = project.property('VERSION_CODE').toInteger() * 10000 + forkBuildNumber
+def forkVersionCode = project.property('FORK_VERSION_CODE').toInteger()
+def forkGitOutput = { List<String> command ->
+    try {
+        return providers.exec {
+            commandLine command
+            workingDir rootDir
+            ignoreExitValue true
+        }.standardOutput.asText.get().trim()
+    } catch (Exception e) {
+        println("Git command ${command} failed: ${e}")
+        return ''
+    }
+}
+def forkBaseSha = forkGitOutput(['git', 'merge-base', 'HEAD', 'master'])
+forkBaseSha = forkBaseSha.length() >= 8 ? forkBaseSha.substring(0, 8) : ''
+def forkBaseStamp = ''
+if (forkBaseSha) {
+    def epoch = forkGitOutput(['git', 'show', '-s', '--format=%ct', forkBaseSha])
+    if (epoch.isLong()) {
+        forkBaseStamp = java.time.Instant.ofEpochSecond(epoch.toLong())
+                .atZone(java.time.ZoneOffset.UTC)
+                .format(java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd.HH-mm'))
+    }
+}
+def forkPin = !forkBaseSha ? '' :
+        forkBaseStamp.length() == 16 ? "+${forkBaseStamp}.g${forkBaseSha}" : "+g${forkBaseSha}"
+def forkVersionSuffix = "${forkPin}+${String.format('%03d', forkBuildNumber)}"
 
 android {
     namespace 'me.zhanghai.android.files'
@@ -28,8 +58,11 @@ android {
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
         targetSdk 36
+        versionCode 40
+        versionName '1.7.5'
+        // 白い熊 fork: our own code and the pinned name (see the top of this file).
         versionCode forkVersionCode
-        versionName forkVersionName
+        versionName versionName + forkVersionSuffix
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -214,9 +247,10 @@ dependencies {
 }
 
 // Fork build: signed release APK -> ~/tmp/shiroikuma-shoruikanri_<version>_arm64-v8a.apk,
-// then bump BUILD_NUMBER in gradle.properties for the next build.
+// then raise BUILD_NUMBER and FORK_VERSION_CODE in gradle.properties for the next build.
+def forkVersionName = android.defaultConfig.versionName
 tasks.register('buildApk') {
-    description = 'Build the signed release APK, copy it to ~/tmp, and bump BUILD_NUMBER.'
+    description = 'Build the signed release APK, copy it to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE.'
     dependsOn 'assembleRelease'
     doLast {
         def apkName = "shiroikuma-shoruikanri_${forkVersionName}_arm64-v8a.apk"
@@ -228,14 +262,19 @@ tasks.register('buildApk') {
         def targetDir = new File(System.getProperty('user.home'), 'tmp')
         targetDir.mkdirs()
         def targetFile = new File(targetDir, apkName)
-        java.nio.file.Files.copy(apk.toPath(), targetFile.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        if (targetFile.exists()) {
+            throw new GradleException("${targetFile} already exists; a build never overwrites " +
+                    "an older one. Raise BUILD_NUMBER in gradle.properties.")
+        }
+        java.nio.file.Files.copy(apk.toPath(), targetFile.toPath())
         println("[1;36m>>> ${targetFile.absolutePath}[0m")
         println("[1;36m>>> versionCode ${forkVersionCode}[0m")
         def propsFile = rootProject.file('gradle.properties')
-        def current = project.property('BUILD_NUMBER').toInteger()
-        propsFile.text = propsFile.text.replace(
-                "BUILD_NUMBER=${current}", "BUILD_NUMBER=${current + 1}")
-        println("[1;36m>>> BUILD_NUMBER bumped to ${current + 1}[0m")
+        propsFile.text = propsFile.text
+                .replace("BUILD_NUMBER=${forkBuildNumber}", "BUILD_NUMBER=${forkBuildNumber + 1}")
+                .replace("FORK_VERSION_CODE=${forkVersionCode}",
+                        "FORK_VERSION_CODE=${forkVersionCode + 1}")
+        println("[1;36m>>> BUILD_NUMBER raised to ${forkBuildNumber + 1}, " +
+                "FORK_VERSION_CODE to ${forkVersionCode + 1}[0m")
     }
 }
