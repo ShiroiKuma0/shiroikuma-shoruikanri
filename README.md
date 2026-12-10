@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+022`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+024`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -187,4 +187,4 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildApk
 `buildApk` produces a signed release APK (signing via the gitignored `keystore.properties`), copies it
 to `~/tmp/` (never over an existing file), and raises the build number and version code. The
 version names the upstream commit the fork is rebased on, e.g.
-`1.7.5+2026-10-15.07-33.g93c33396+022`. See [`CLAUDE.md`](CLAUDE.md) for the fork’s layout.
+`1.7.5+2026-10-15.07-33.g93c33396+024`. See [`CLAUDE.md`](CLAUDE.md) for the fork’s layout.

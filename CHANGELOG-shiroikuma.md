@@ -7,6 +7,28 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+024 — 2026-12-10
+
+### 白い熊 書類管理
+
+- **An archive opens in the view of the directory it lies in** (built as `+023`). Opening a
+  RAR, ZIP or any other archive from a directory shown in the one-column details view shows the
+  archive’s contents in that view too, and likewise for every other view; the directories
+  inside the archive follow. Before, an archive always opened in the general default view. A
+  view chosen inside an archive is still remembered for that place and wins. An archive inside
+  an archive takes the view of the directory that holds the outer one.
+- **A picture that is alone can be shrunk.** Pinching in on a picture with neighbours opens the
+  wall of them, as before. A picture with none — the only one in its directory, or one opened
+  from another app — did not react to a pinch-in at all. It now shrinks freely, down to a
+  twentieth of the screen, centred on the black ground: a small picture such as a QR code no
+  longer has to fill the screen. A double tap anywhere, a tap on the picture or a pinch out
+  brings it back to filling the screen. The frame that marks the current picture in the wall is
+  not drawn around a lone one.
+
+### Upstream Material Files
+
+Nothing new: the base is still upstream’s commit `93c33396`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+022 — 2026-12-08
 
 ### 白い熊 書類管理
