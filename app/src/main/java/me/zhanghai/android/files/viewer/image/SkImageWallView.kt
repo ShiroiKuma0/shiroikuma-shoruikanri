@@ -178,6 +178,12 @@ class SkImageWallView @JvmOverloads constructor(
             }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (paths.size == 1) {
+                    // A lone picture shrunk on the empty ground: back to filling the screen,
+                    // wherever the double tap lands.
+                    animateTo(maxScale, 0) { onImageTap?.invoke(0) }
+                    return true
+                }
                 val index = indexAt(e.x, e.y)
                 if (scale < maxScale * 0.9f && index != -1) {
                     animateTo(maxScale, index)
@@ -338,6 +344,11 @@ class SkImageWallView @JvmOverloads constructor(
         minScale = min(
             areaWidth / (columns * pitchX - gap), areaHeight / (rows * pitchY - gap)
         ).coerceAtMost(maxScale)
+        if (count == 1) {
+            // A lone picture has no neighbours to show: it shrinks freely on the empty ground
+            // instead (a small picture such as a QR code is too large when it fills the screen).
+            minScale = maxScale * LONE_IMAGE_MIN_FRACTION
+        }
         scale = scale.coerceIn(minScale, maxScale)
         constrain()
     }
@@ -367,7 +378,13 @@ class SkImageWallView @JvmOverloads constructor(
         constrain()
     }
 
-    private fun animateTo(targetScale: Float, index: Int, focusX: Float = 0f, focusY: Float = 0f) {
+    private fun animateTo(
+        targetScale: Float,
+        index: Int,
+        focusX: Float = 0f,
+        focusY: Float = 0f,
+        onEnd: (() -> Unit)? = null
+    ) {
         animator?.cancel()
         scroller.forceFinished(true)
         val startScale = scale
@@ -398,6 +415,21 @@ class SkImageWallView @JvmOverloads constructor(
                 offsetX = startOffsetX + (endOffsetX - startOffsetX) * fraction
                 offsetY = startOffsetY + (endOffsetY - startOffsetY) * fraction
                 invalidate()
+            }
+            if (onEnd != null) {
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    private var isCanceled = false
+
+                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                        isCanceled = true
+                    }
+
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        if (!isCanceled) {
+                            onEnd()
+                        }
+                    }
+                })
             }
             start()
         }
@@ -463,7 +495,8 @@ class SkImageWallView @JvmOverloads constructor(
                     drawable.bounds = tempBounds
                     drawable.draw(canvas)
                 }
-                if (index == highlightedIndex) {
+                // The frame tells the picture apart from its neighbours; a lone one has none.
+                if (index == highlightedIndex && paths.size > 1) {
                     if (drawable != null) {
                         tempRect.set(tempBounds)
                     }
@@ -580,5 +613,6 @@ class SkImageWallView @JvmOverloads constructor(
         private const val MIN_BUCKET = 256
         private const val KEEP_MARGIN = 1
         private const val ZOOM_PAST_IMAGE_FACTOR = 1.2f
+        private const val LONE_IMAGE_MIN_FRACTION = 0.05f
     }
 }
