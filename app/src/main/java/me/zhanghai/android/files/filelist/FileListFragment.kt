@@ -91,6 +91,9 @@ import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.NavigationFragment
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
+import me.zhanghai.android.files.provider.apps.AppsFileSystemProvider
+import me.zhanghai.android.files.provider.apps.appsPackageName
+import me.zhanghai.android.files.provider.apps.isAppsPath
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.gocryptfs.isGocryptfsPath
 import me.zhanghai.android.files.provider.linux.isLinuxPath
@@ -655,6 +658,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateNewTabMenuItem()
         updateSelectAllMenuItem()
         updateShowHiddenFilesMenuItem()
+        updateSkShowSystemAppsMenuItem()
         // 白い熊 fork: re-skin the toolbar buttons' long-press tooltips (black/yellow);
         // long-press on the overflow (⋮) opens the UI page, like the navigation icon.
         SkTooltip.applyToToolbar(binding.toolbar) {
@@ -763,6 +767,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 setShowHiddenFiles(!menuBinding.showHiddenFilesItem.isChecked)
                 true
             }
+            R.id.action_sk_show_system_apps -> {
+                AppsFileSystemProvider.showSystemApps = !item.isChecked
+                updateSkShowSystemAppsMenuItem()
+                viewModel.reload()
+                true
+            }
             R.id.action_share -> {
                 share()
                 true
@@ -821,6 +831,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun onCurrentPathChanged(path: Path) {
+        updateSkShowSystemAppsMenuItem()
         updateOverlayToolbar()
         updateBottomToolbar()
         // 白い熊 fork: the new folder may carry its own grid/separator style.
@@ -1067,6 +1078,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun onShowHiddenFilesChanged(showHiddenFiles: Boolean) {
         updateAdapterFileList()
         updateShowHiddenFilesMenuItem()
+        updateSkShowSystemAppsMenuItem()
     }
 
     private fun updateAdapterFileList() {
@@ -1075,6 +1087,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             files = files.filterNot { it.isHidden }
         }
         adapter.replaceListAndIsSearching(files, viewModel.searchState.isSearching)
+    }
+
+    // 白い熊 fork: the switch exists only where it means something - in the list of installed
+    // apps.
+    private fun updateSkShowSystemAppsMenuItem() {
+        if (!this::menuBinding.isInitialized) {
+            return
+        }
+        menuBinding.menu.findItem(R.id.action_sk_show_system_apps)?.apply {
+            isVisible = currentPath.isAppsPath
+            isChecked = AppsFileSystemProvider.showSystemApps
+        }
     }
 
     private fun updateShowHiddenFilesMenuItem() {
@@ -1633,6 +1657,17 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     PickOptions.Mode.OPEN_DIRECTORY -> {}
                 }
             }
+            return
+        }
+        // 白い熊 fork: an installed app opens its page in the system settings; its package file
+        // is what a copy takes, not what a tap opens.
+        file.path.appsPackageName?.let { packageName ->
+            startActivitySafe(
+                Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null)
+                )
+            )
             return
         }
         // 白い熊 fork: a package file goes to the VirusTotal scanner first, by SkApkRoute's

@@ -35,6 +35,8 @@ import me.zhanghai.android.files.file.isVideo
 import me.zhanghai.android.files.file.isXapk
 import me.zhanghai.android.files.file.lastModifiedInstant
 import me.zhanghai.android.files.filelist.isRemotePath
+import me.zhanghai.android.files.provider.apps.appsPackageName
+import me.zhanghai.android.files.provider.apps.isAppsPath
 import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.content.resolver.ResolverException
@@ -110,6 +112,14 @@ class PathAttributesFetcher(
         }
         val mimeType = AndroidFileTypeDetector.getMimeType(data.first, data.second).asMimeType()
         when {
+            // 白い熊 fork: an installed app shows its own icon, split APKs or not.
+            path.isAppsPath -> {
+                try {
+                    return appIconFetcherFactory.create(path, options, imageLoader).fetch()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
             mimeType.isApk && path.isGetPackageArchiveInfoCompatible -> {
                 try {
                     return appIconFetcherFactory.create(path, options, imageLoader).fetch()
@@ -190,6 +200,12 @@ class PathAttributesFetcher(
             context.getDimensionPixelSize(R.dimen.large_icon_size), context
         ) {
             override fun getApplicationInfo(data: Path): Pair<ApplicationInfo, Closeable?> {
+                // 白い熊 fork: an installed app is asked for by its package name.
+                if (data.isAppsPath) {
+                    val packageName = data.appsPackageName
+                        ?: throw IOException("No app at $data")
+                    return context.packageManager.getApplicationInfo(packageName, 0) to null
+                }
                 val (packageInfo, closeable) =
                     context.packageManager.getPackageArchiveInfoCompat(data, 0)
                 val applicationInfo = packageInfo?.applicationInfo

@@ -8,6 +8,7 @@ package me.zhanghai.android.files.provider
 import java8.nio.file.Files
 import java8.nio.file.ProviderNotFoundException
 import java8.nio.file.spi.FileSystemProvider
+import me.zhanghai.android.files.provider.apps.AppsFileSystemProvider
 import me.zhanghai.android.files.provider.archive.ArchiveFileSystemProvider
 import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.content.ContentFileSystemProvider
@@ -45,6 +46,8 @@ object FileSystemProviders {
             FileSystemProvider.installProvider(FtpesFileSystemProvider)
             FileSystemProvider.installProvider(SftpFileSystemProvider)
             FileSystemProvider.installProvider(GocryptfsFileSystemProvider)
+            // 白い熊 fork: the installed apps as a directory of package files.
+            FileSystemProvider.installProvider(AppsFileSystemProvider)
             FileSystemProvider.installProvider(SmbFileSystemProvider)
             FileSystemProvider.installProvider(WebDavFileSystemProvider)
             FileSystemProvider.installProvider(WebDavsFileSystemProvider)

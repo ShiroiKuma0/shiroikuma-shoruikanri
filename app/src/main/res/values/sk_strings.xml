@@ -355,4 +355,6 @@
     <string name="sk_open_with_always">Always use for this type</string>
     <string name="sk_open_with_always_desc">Switch this on, then choose an app: it is remembered as the default.</string>
     <string name="sk_open_with_default_badge">Default</string>
+    <string name="sk_navigation_apps">Apps</string>
+    <string name="sk_apps_show_system">Show system apps</string>
 </resources>

@@ -55,10 +55,10 @@ val navigationItems: List<NavigationItem?>
             }
             add(AddStorageItem())
             val standardDirectoryItems = standardDirectoryItems
-            if (standardDirectoryItems.isNotEmpty()) {
-                add(null)
-                addAll(standardDirectoryItems)
-            }
+            add(null)
+            addAll(standardDirectoryItems)
+            // 白い熊 fork: the installed apps, to copy their package files out of.
+            add(AppsItem())
             add(null)
             addAll(menuItems)
         }
@@ -211,6 +211,25 @@ private class AddStorageItem : NavigationItem() {
     override fun onClick(listener: Listener) {
         listener.launchIntent(AddStorageDialogActivity::class.createIntent())
     }
+}
+
+// 白い熊 fork: the installed apps as a read-only directory (provider/apps).
+private class AppsItem : PathItem(me.zhanghai.android.files.provider.apps.appsRootPath),
+    NavigationRoot {
+    override val id: Long
+        get() = R.string.sk_navigation_apps.toLong()
+
+    override val skRole: me.zhanghai.android.files.skui.SkIconRole
+        get() = me.zhanghai.android.files.skui.SkIconRole.OPEN
+
+    override val iconRes: Int
+        @DrawableRes
+        get() = R.drawable.sk_ic_apps
+
+    override fun getTitle(context: Context): String =
+        context.getString(R.string.sk_navigation_apps)
+
+    override fun getName(context: Context): String = getTitle(context)
 }
 
 private val standardDirectoryItems: List<NavigationItem>

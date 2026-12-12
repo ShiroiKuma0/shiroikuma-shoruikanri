@@ -70,6 +70,7 @@ object SkMenuPills {
         R.id.action_select_all to
             Row(SkIconRole.VIEW, icon = R.drawable.sk_select_all_icon_control_normal_24dp),
         R.id.action_show_hidden_files to Row(SkIconRole.VIEW, icon = R.drawable.sk_ic_eye),
+        R.id.action_sk_show_system_apps to Row(SkIconRole.VIEW, icon = R.drawable.sk_ic_apps),
         R.id.action_open_in_terminal to Row(SkIconRole.OPEN, true, R.drawable.sk_ic_terminal),
         // a breadcrumb's long press
         R.id.action_open_in_new_task to Row(SkIconRole.OPEN, true, R.drawable.sk_ic_window),

@@ -94,6 +94,21 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Installed apps as a directory** (2026-12-12, shipped in `1.7.5+025`). `provider/apps/`: a
+  read-only provider, scheme `apps`, whose root lists one file per installed app; "アプリ" in the
+  drawer (`AppsItem` in `NavigationItems.kt`) opens it. Reading a file gives the app's APK, or
+  for an app with split APKs an `.apks` (a ZIP storing base and splits) laid out on the fly by
+  `ApksImage.java` — segments of in-memory headers and the APK files, so the size is known
+  without reading and any position can be read (stream for the copy job, byte channel for the
+  file provider and the archive provider). `ApksImage` is plain Java on purpose: compile it with
+  `javac` on the PC and check its output with `unzip -t`; ZIP64 was checked with sparse files
+  over 4 GB. Names come from `AppsCatalog` (`<label>_<version>.apk` / `.apks`, the package name
+  added when two apps collide; worked out over all apps so the "show system apps" switch never
+  changes a name). The switch is `apps_show_system` in the `sk_ui` preferences, a menu item
+  shown only in that list. A tap opens the system's app-info screen (`openFile`, before the APK
+  route). Apps paths count as local (`isLocalPath`), so their icons load; the icon is asked for
+  by package name in `PathAttributesFetcher`.
+
 - **Multi-volume RAR** (2026-12-06, shipped in `1.7.5+020`).
   `provider/archive/archiver/SkRarVolumes.kt`: `ArchiveReader.openArchive` asks `SkRarVolumes.of`
   for the volumes of the file (`name.partN.rar`, or `name.rar` + `name.r00` …; only when the RAR

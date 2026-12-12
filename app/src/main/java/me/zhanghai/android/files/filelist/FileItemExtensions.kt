@@ -20,6 +20,7 @@ import me.zhanghai.android.files.file.isImage
 import me.zhanghai.android.files.file.isMedia
 import me.zhanghai.android.files.file.isPdf
 import me.zhanghai.android.files.file.isApkBundle
+import me.zhanghai.android.files.provider.apps.isAppsPath
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
 import me.zhanghai.android.files.provider.document.documentSupportsThumbnail
 import me.zhanghai.android.files.provider.document.isDocumentPath
@@ -71,6 +72,8 @@ val FileItem.supportsThumbnail: Boolean
             }
         }
         return when {
+            // 白い熊 fork: an installed app shows its own icon.
+            path.isAppsPath -> !attributes.isDirectory
             mimeType.isApk && path.isGetPackageArchiveInfoCompatible -> true
             // 白い熊 fork: the icon comes out of the bundle, so any provider will do.
             mimeType.isApkBundle -> true

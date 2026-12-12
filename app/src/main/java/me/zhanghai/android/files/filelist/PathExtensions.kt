@@ -8,6 +8,7 @@ package me.zhanghai.android.files.filelist
 import java8.nio.file.Path
 import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.isSupportedArchive
+import me.zhanghai.android.files.provider.apps.isAppsPath
 import me.zhanghai.android.files.provider.archive.archiveFile
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.document.isDocumentPath
@@ -23,7 +24,8 @@ fun Path.isArchiveFile(mimeType: MimeType): Boolean = !isArchivePath && mimeType
 
 val Path.isLocalPath: Boolean
     get() =
-        isLinuxPath || (isDocumentPath && DocumentResolver.isLocal(this as DocumentResolver.Path))
+        // 白い熊 fork: the installed apps are read from this device too.
+        isLinuxPath || isAppsPath || (isDocumentPath && DocumentResolver.isLocal(this as DocumentResolver.Path))
 
 val Path.isRemotePath: Boolean
     get() = !isLocalPath

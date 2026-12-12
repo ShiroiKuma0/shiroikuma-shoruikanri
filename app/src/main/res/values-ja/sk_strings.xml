@@ -342,4 +342,6 @@
     <string name="sk_extract_progress_done_toast_format">%1$s：「%2$s」。</string>
     <string name="sk_extract_progress_name_exists_format">名前を変更できませんでした：「%1$s」は既に存在します。</string>
     <string name="sk_extract_progress_not_renamed">名前を変更していません：既存のディレクトリに統合されたか、スキップされました。</string>
+    <string name="sk_navigation_apps">アプリ</string>
+    <string name="sk_apps_show_system">システムアプリを表示する</string>
 </resources>
