@@ -7,6 +7,34 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+025 — 2026-12-12
+
+### 白い熊 書類管理
+
+- **The installed apps, as a directory to copy from.** The drawer has a new entry, “Apps”
+  (アプリ), below the standard directories. It opens a list of the installed apps, each with its
+  own icon, in the ordinary file list: every view, sorting, search, selection and tabs work
+  there as anywhere else. Select apps, copy, go to any directory — local, SFTP, SMB, an
+  encrypted volume — and paste: their package files are written there, with the usual progress
+  dialog.
+  - An app of one APK is written as `<label>_<version>.apk`.
+  - An app with split APKs is written as `<label>_<version>.apks`: a ZIP holding the base APK
+    and every split, which a split-APK installer installs in one go. It is put together while
+    it is being written; nothing is staged on the phone first. Its files are read once for
+    their checksums before the progress starts.
+  - Two apps that would get the same name both carry their package name as well.
+  - The list shows the apps you installed, and system apps that were updated. "Show system
+    apps" in the ⋮ menu, there only, adds the rest; it is off by default and remembered.
+  - A tap on an app opens its page in the system settings. The list is read-only — no cut,
+    delete or rename — and follows installs, updates and removals by itself.
+  - “Open with” and “Share” hand the same package file to another app, and an `.apks` entry can
+    be opened in a new tab to look inside.
+  - Both new strings are translated to Japanese.
+
+### Upstream Material Files
+
+Nothing new: the base is still upstream’s commit `93c33396`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+024 — 2026-12-10
 
 ### 白い熊 書類管理

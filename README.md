@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+024`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+025`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -107,6 +107,11 @@ no secret to have pasted beforehand and nothing to lose in the wipe. The data mo
 descriptor the caller opens** rather than a directory path — so it lands inside the encrypted, checksummed
 backup instead of beside it, and this app needs **no storage permission at all** on that route.
 
+
+## 📲 Installed apps, as a directory
+“Apps” in the drawer lists everything installed, icons and all, in the normal file list. Select, copy, paste anywhere — a plain app lands as an `.apk`, an app with split APKs as one `.apks` holding the base and every split, built on the fly. System apps are a switch away.
+
+---
 
 ## 🖼 Images: flick through, then pinch out to the whole directory
 
