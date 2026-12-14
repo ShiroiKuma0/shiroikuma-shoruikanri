@@ -7,6 +7,16 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+026 — 2026-12-14
+
+### 白い熊 書類管理
+
+- **The view menu marks the view that is shown.** Whatever view a directory had, the menu
+  marked “Wrapped” (折り返し) — and “Grid” in the view and sort menu — so a view just chosen
+  seemed to jump back. The list itself was drawn in the chosen view all along; only the mark
+  was wrong. The items are radio choices, and marking one “off” marks it “on”; now only the
+  item of the shown view is marked.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+025 — 2026-12-12
 
 ### 白い熊 書類管理
