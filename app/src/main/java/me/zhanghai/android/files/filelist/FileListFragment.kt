@@ -1018,17 +1018,22 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             return
         }
         val viewType = effectiveViewType
-        menuBinding.viewListItem.isChecked = viewType == FileViewType.LIST
-        menuBinding.viewGridItem.isChecked = viewType == FileViewType.GRID
-        // 白い熊 fork: these items carry android:checkable="true", which makes them
-        // independent (non-exclusive) checkboxes, so the menu won't clear the previous
-        // selection for us — set every item explicitly or stale checkmarks pile up.
-        menuBinding.skViewListItem.isChecked = viewType == FileViewType.LIST
-        menuBinding.skViewGridItem.isChecked = viewType == FileViewType.GRID
-        menuBinding.skViewCompactItem.isChecked = viewType == FileViewType.COMPACT
-        menuBinding.skViewColumnItem.isChecked = viewType == FileViewType.COLUMN
-        menuBinding.skViewDetailedItem.isChecked = viewType == FileViewType.DETAILED
-        menuBinding.skViewWrappedItem.isChecked = viewType == FileViewType.WRAPPED
+        // 白い熊 fork: the view items are radio choices of an exclusive group, and an
+        // exclusive item marks itself whatever value it is given — isChecked = false marks
+        // it too. So only the item of the current view is touched; the group clears the rest.
+        if (viewType == FileViewType.GRID) {
+            menuBinding.viewGridItem.isChecked = true
+        } else {
+            menuBinding.viewListItem.isChecked = true
+        }
+        when (viewType) {
+            FileViewType.LIST -> menuBinding.skViewListItem
+            FileViewType.GRID -> menuBinding.skViewGridItem
+            FileViewType.COMPACT -> menuBinding.skViewCompactItem
+            FileViewType.COLUMN -> menuBinding.skViewColumnItem
+            FileViewType.DETAILED -> menuBinding.skViewDetailedItem
+            FileViewType.WRAPPED -> menuBinding.skViewWrappedItem
+        }.isChecked = true
         val sortOptions = viewModel.sortOptions
         val checkedSortByItem = when (sortOptions.by) {
             By.NAME -> menuBinding.sortByNameItem
