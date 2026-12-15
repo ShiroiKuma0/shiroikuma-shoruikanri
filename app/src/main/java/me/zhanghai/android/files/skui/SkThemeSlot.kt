@@ -35,7 +35,8 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     BOTTOM_BAR(R.string.sk_ui_group_bottom_bar),
     SPEED_DIAL(R.string.sk_ui_group_speed_dial),
     AUDIO_PLAYER(R.string.sk_ui_group_audio_player),
-    EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress)
+    EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress),
+    DISK_USAGE(R.string.sk_ui_group_disk_usage)
 }
 
 enum class SkThemeSlot(
@@ -179,7 +180,13 @@ enum class SkThemeSlot(
     EXTRACT_PROGRESS_TRACK("sk_extract_progress_track", SkThemeGroup.EXTRACT_PROGRESS, R.string.sk_ui_extract_progress_track),
     EXTRACT_PROGRESS_NAME("sk_extract_progress_name", SkThemeGroup.EXTRACT_PROGRESS, R.string.sk_ui_extract_progress_name, hasFont = true),
     EXTRACT_PROGRESS_INFO("sk_extract_progress_info", SkThemeGroup.EXTRACT_PROGRESS, R.string.sk_ui_extract_progress_info, hasFont = true),
-    EXTRACT_PROGRESS_SPEED("sk_extract_progress_speed", SkThemeGroup.EXTRACT_PROGRESS, R.string.sk_ui_extract_progress_speed, hasFont = true)
+    EXTRACT_PROGRESS_SPEED("sk_extract_progress_speed", SkThemeGroup.EXTRACT_PROGRESS, R.string.sk_ui_extract_progress_speed, hasFont = true),
+
+    // Disk usage: the storage bar
+    DISK_USED("sk_disk_used", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_used),
+    DISK_FREE("sk_disk_free", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_free),
+    DISK_LOW("sk_disk_low", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_low),
+    DISK_TEXT("sk_disk_text", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_text)
 }
 
 private fun Int.withAlphaFraction(fraction: Float): Int =
@@ -361,6 +368,15 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.EXTRACT_PROGRESS_NAME -> skColor(SkThemeSlot.TEXT)
     SkThemeSlot.EXTRACT_PROGRESS_INFO -> skColor(SkThemeSlot.TEXT_SECONDARY)
     SkThemeSlot.EXTRACT_PROGRESS_SPEED -> skColor(SkThemeSlot.ACCENT)
+
+    // Disk usage: the used part in the accent on a track a quarter of the way from the
+    // background to it; red when less than a tenth is free.
+    SkThemeSlot.DISK_USED -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.DISK_FREE -> ColorUtils.blendARGB(
+        skColor(SkThemeSlot.BACKGROUND), skColor(SkThemeSlot.DISK_USED), 0.25f
+    ) or 0xFF000000.toInt()
+    SkThemeSlot.DISK_LOW -> SkUi.PALETTE_RED
+    SkThemeSlot.DISK_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
 }
 
 fun setSkColor(slot: SkThemeSlot, color: Int) = SkUi.setColorOverride(slot.key, color)

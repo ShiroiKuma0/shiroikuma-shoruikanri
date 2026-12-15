@@ -91,5 +91,15 @@
                 android:src="@drawable/menu_icon_control_normal_24dp"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <!-- 白い熊 fork: how full the volume of the shown directory is (local paths only). -->
+        <me.zhanghai.android.files.diskusage.SkStorageBarView
+            android:id="@+id/skStorageBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/content_start_margin"
+            android:paddingEnd="@dimen/screen_edge_margin"
+            android:paddingBottom="6dp"
+            android:visibility="gone" />
     </me.zhanghai.android.files.ui.CoordinatorAppBarLayout>
 </merge>

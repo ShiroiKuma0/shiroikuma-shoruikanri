@@ -172,6 +172,10 @@ class NavigationFragment : Fragment(), NavigationItem.Listener {
         requireActivity().finishAndRemoveTask()
     }
 
+    override fun openSkDiskUsage(path: String) {
+        listener.openSkDiskUsage(path)
+    }
+
     interface Listener {
         val currentPath: Path
         fun navigateTo(path: Path)
@@ -179,5 +183,8 @@ class NavigationFragment : Fragment(), NavigationItem.Listener {
         fun navigateToDefaultRoot()
         fun observeCurrentPath(owner: LifecycleOwner, observer: (Path) -> Unit)
         fun closeNavigationDrawer()
+
+        // 白い熊 fork.
+        fun openSkDiskUsage(path: String)
     }
 }

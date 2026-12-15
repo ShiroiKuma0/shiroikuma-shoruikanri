@@ -24,6 +24,9 @@ abstract class NavigationItem {
 
     open fun getSubtitle(context: Context): String? = null
 
+    // 白い熊 fork: the space of the volume a storage item stands for, drawn as a bar under it.
+    open fun getSkStorageSpace(): me.zhanghai.android.files.diskusage.SkStorageSpace? = null
+
     open fun isChecked(listener: Listener): Boolean = false
 
     abstract fun onClick(listener: Listener)
@@ -47,5 +50,8 @@ abstract class NavigationItem {
 
         // 白い熊 fork.
         fun exitApp()
+
+        // 白い熊 fork: the disk-usage screen, for the volume of the given path.
+        fun openSkDiskUsage(path: String)
     }
 }

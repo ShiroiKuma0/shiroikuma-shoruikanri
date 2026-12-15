@@ -71,6 +71,11 @@ object SkMenuPills {
             Row(SkIconRole.VIEW, icon = R.drawable.sk_select_all_icon_control_normal_24dp),
         R.id.action_show_hidden_files to Row(SkIconRole.VIEW, icon = R.drawable.sk_ic_eye),
         R.id.action_sk_show_system_apps to Row(SkIconRole.VIEW, icon = R.drawable.sk_ic_apps),
+        R.id.action_sk_disk_usage to Row(SkIconRole.VIEW, true, R.drawable.sk_ic_disk_usage),
+        // the disk-usage screen
+        R.id.action_sk_du_rescan to Row(SkIconRole.OPEN, icon = R.drawable.sk_ic_refresh),
+        R.id.action_sk_du_sort to Row(SkIconRole.VIEW, true, R.drawable.sort_icon_control_normal_24dp),
+        R.id.action_sk_du_scan_here to Row(SkIconRole.OPEN, true, R.drawable.sk_ic_disk_usage),
         R.id.action_open_in_terminal to Row(SkIconRole.OPEN, true, R.drawable.sk_ic_terminal),
         // a breadcrumb's long press
         R.id.action_open_in_new_task to Row(SkIconRole.OPEN, true, R.drawable.sk_ic_window),

@@ -94,6 +94,24 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Disk usage** (2026-12-15, built as `1.7.5+028`–`+031`).
+  `diskusage/`: `SkStorageBarView` (the used/total bar in the drawer under each local storage
+  and under the file list's path row; `SkStorageSpace.of` uses the drawer's own `JavaFile`
+  numbers); `SkDiskUsageTree.kt` (the node tree and `SkDuScanner`, plain Kotlin behind the
+  `SkDuFileSystem` interface — **check it on the PC against `du`** with a java.io harness:
+  allocated = blocks × 512, apparent leaves out directories' own length as modern `du` does,
+  hard links once, symlinks not followed, other volumes not entered); `SkDiskUsageStore`
+  (`SkDuLinuxFileSystem` over `Syscall.opendir/readdir/lstat`, the scans per root in the
+  process scope, saved to `filesDir/sk_disk_usage/` — never the cache, which Android empties
+  when storage is low; `warmUp` reads every saved scan at start, `rootFor`, `directorySize`);
+  `SkDiskUsageActivity` (views Directories / Largest files / By type / Old and big, selection,
+  delete through `FileJobService.delete` with the tree corrected by `SkDuNode.detach`, result =
+  a path the file list opens in a new tab via `SkDiskUsageActivity.Contract`). Entry points:
+  drawer item `SkDiskUsageItem`, ⋮ `action_sk_disk_usage`, a tap on the storage bar — all
+  through `openSkDiskUsage` on the navigation listeners. Roles `DISK_*` (UI page section
+  "disk_usage"). The file list shows and sorts directories by a scan's size (`FileItem.skSize`
+  in `FileSortOptions.kt`). Settings in the `sk_ui` preferences (`disk_usage_*`).
+
 - **Installed apps as a directory** (2026-12-12, shipped in `1.7.5+025`). `provider/apps/`: a
   read-only provider, scheme `apps`, whose root lists one file per installed app; "アプリ" in the
   drawer (`AppsItem` in `NavigationItems.kt`) opens it. Reading a file gives the app's APK, or

@@ -344,4 +344,54 @@
     <string name="sk_extract_progress_not_renamed">名前を変更していません：既存のディレクトリに統合されたか、スキップされました。</string>
     <string name="sk_navigation_apps">アプリ</string>
     <string name="sk_apps_show_system">システムアプリを表示する</string>
+    <!-- Disk usage -->
+    <string name="sk_disk_used_of_format">%2$s 中 %1$s 使用</string>
+    <string name="sk_disk_free_format">空き容量 %1$s</string>
+    <string name="sk_ui_group_disk_usage">ディスク使用量</string>
+    <string name="sk_ui_disk_used">使用済み領域</string>
+    <string name="sk_ui_disk_free">空き領域</string>
+    <string name="sk_ui_disk_low">残りわずか</string>
+    <string name="sk_ui_disk_text">文字</string>
+    <!-- Disk-usage screen -->
+    <string name="sk_du_title">ディスク使用量</string>
+    <string name="sk_du_scan">スキャン</string>
+    <string name="sk_du_rescan">再スキャン</string>
+    <string name="sk_du_sort">並べ替え</string>
+    <string name="sk_du_sort_size">サイズ</string>
+    <string name="sk_du_sort_count">ファイル数</string>
+    <string name="sk_du_sort_name">名前</string>
+    <string name="sk_du_sort_modified">最終変更日時</string>
+    <string name="sk_du_apparent">見かけのサイズ（ファイルの長さ）</string>
+    <string name="sk_du_scan_here">このディレクトリだけをスキャン</string>
+    <string name="sk_du_item_menu">その他</string>
+    <string name="sk_du_open_in_file_list">新しいタブで開く</string>
+    <string name="sk_du_not_scanned">%1$s はまだスキャンされていません。</string>
+    <string name="sk_du_cancelled">スキャンを中止しました。</string>
+    <string name="sk_du_progress_format">スキャン中… ファイル %1$s 個、%2$s
+%3$s</string>
+    <string name="sk_du_total_format">%1$s・ファイル %2$s 個</string>
+    <string name="sk_du_scanned_format">%1$sにスキャン</string>
+    <string name="sk_du_detail_format">%1$s・%2$s・ファイル %3$s 個</string>
+    <string name="sk_du_unreadable">読み取れません</string>
+    <string name="sk_du_other_volume">別のボリューム（スキャンしません）</string>
+    <string name="sk_du_selected_format">%1$d 個を選択・%2$s</string>
+    <string name="sk_du_delete_title">完全に削除しますか？</string>
+    <string name="sk_du_delete_message_format">%1$d 個の項目（合計 %2$s）を完全に削除します。</string>
+    <string name="sk_du_view_directories">ディレクトリ</string>
+    <string name="sk_du_view_largest">大きいファイル</string>
+    <string name="sk_du_view_types">種類別</string>
+    <string name="sk_du_view_old">古くて大きいファイル</string>
+    <string name="sk_du_kind_video">動画</string>
+    <string name="sk_du_kind_image">画像</string>
+    <string name="sk_du_kind_audio">音声</string>
+    <string name="sk_du_kind_document">文書</string>
+    <string name="sk_du_kind_archive">アーカイブ</string>
+    <string name="sk_du_kind_apk">アプリのパッケージ</string>
+    <string name="sk_du_kind_other">その他</string>
+    <string name="sk_du_old_min_size_format">%1$s 以上</string>
+    <plurals name="sk_du_old_age_format">
+        <item quantity="other">%1$d か月以上変更なし</item>
+    </plurals>
+    <string name="sk_du_nothing">該当するものはありません。</string>
+    <string name="sk_du_loading">保存したスキャン結果を読み込んでいます…</string>
 </resources>

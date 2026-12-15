@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- 白い熊 fork: the disk-usage screen's toolbar. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_sk_du_rescan"
+        android:icon="@drawable/sk_ic_refresh"
+        android:title="@string/sk_du_rescan"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_sk_du_sort"
+        android:icon="@drawable/sort_icon_control_normal_24dp"
+        android:title="@string/sk_du_sort"
+        app:showAsAction="ifRoom">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/action_sk_du_sort_size"
+                    android:title="@string/sk_du_sort_size" />
+                <item
+                    android:id="@+id/action_sk_du_sort_count"
+                    android:title="@string/sk_du_sort_count" />
+                <item
+                    android:id="@+id/action_sk_du_sort_name"
+                    android:title="@string/sk_du_sort_name" />
+                <item
+                    android:id="@+id/action_sk_du_sort_modified"
+                    android:title="@string/sk_du_sort_modified" />
+            </group>
+        </menu>
+    </item>
+
+    <item
+        android:id="@+id/action_sk_du_apparent"
+        android:checkable="true"
+        android:title="@string/sk_du_apparent"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_sk_du_scan_here"
+        android:title="@string/sk_du_scan_here"
+        app:showAsAction="never" />
+</menu>

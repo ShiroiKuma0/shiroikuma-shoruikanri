@@ -147,6 +147,13 @@
         android:checkable="true"
         app:showAsAction="never" />
 
+    <!-- 白い熊 fork: the disk-usage screen, on this device's own file system only. -->
+    <item
+        android:id="@+id/action_sk_disk_usage"
+        android:orderInCategory="100"
+        android:title="@string/sk_du_title"
+        app:showAsAction="never" />
+
     <!-- 白い熊 fork: shown in the list of installed apps only. -->
     <item
         android:id="@+id/action_sk_show_system_apps"

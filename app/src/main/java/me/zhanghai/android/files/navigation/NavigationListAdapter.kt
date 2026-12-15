@@ -264,6 +264,7 @@ class NavigationListAdapter(
                 binding.iconImage.setImageDrawable(item.getIcon(binding.iconImage.context))
                 binding.titleText.text = item.getTitle(binding.titleText.context)
                 binding.subtitleText.text = item.getSubtitle(binding.subtitleText.context)
+                binding.skStorageBar.setSpace(item.getSkStorageSpace())
             }
             ViewType.DIVIDER -> {}
         }

@@ -59,6 +59,7 @@ val navigationItems: List<NavigationItem?>
             addAll(standardDirectoryItems)
             // 白い熊 fork: the installed apps, to copy their package files out of.
             add(AppsItem())
+            add(SkDiskUsageItem())
             add(null)
             addAll(menuItems)
         }
@@ -104,6 +105,9 @@ private class PathStorageItem(
 
     override fun getSubtitle(context: Context): String? =
         storage.linuxPath?.let { getStorageSubtitle(it, context) }
+
+    override fun getSkStorageSpace(): me.zhanghai.android.files.diskusage.SkStorageSpace? =
+        storage.linuxPath?.let { me.zhanghai.android.files.diskusage.SkStorageSpace.of(it) }
 
     override fun onLongClick(listener: Listener): Boolean {
         listener.launchIntent(storage.createEditIntent())
@@ -166,6 +170,9 @@ private class StorageVolumeItem(
 
     override fun getSubtitle(context: Context): String? =
         getStorageSubtitle(storageVolume.pathCompat, context)
+
+    override fun getSkStorageSpace(): me.zhanghai.android.files.diskusage.SkStorageSpace? =
+        me.zhanghai.android.files.diskusage.SkStorageSpace.of(storageVolume.pathCompat)
 
     override fun getName(context: Context): String = getTitle(context)
 }
@@ -230,6 +237,28 @@ private class AppsItem : PathItem(me.zhanghai.android.files.provider.apps.appsRo
         context.getString(R.string.sk_navigation_apps)
 
     override fun getName(context: Context): String = getTitle(context)
+}
+
+// 白い熊 fork: the disk-usage screen of the internal storage.
+private class SkDiskUsageItem : NavigationItem() {
+    override val id: Long
+        get() = R.string.sk_du_title.toLong()
+
+    override val skRole: me.zhanghai.android.files.skui.SkIconRole
+        get() = me.zhanghai.android.files.skui.SkIconRole.VIEW
+
+    override val iconRes: Int
+        @DrawableRes
+        get() = R.drawable.sk_ic_disk_usage
+
+    override fun getTitle(context: Context): String = context.getString(R.string.sk_du_title)
+
+    override fun onClick(listener: Listener) {
+        listener.openSkDiskUsage(
+            me.zhanghai.android.files.diskusage.SkDiskUsageActivity.DEFAULT_ROOT
+        )
+        listener.closeNavigationDrawer()
+    }
 }
 
 private val standardDirectoryItems: List<NavigationItem>

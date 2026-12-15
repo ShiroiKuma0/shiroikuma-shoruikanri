@@ -33,6 +33,7 @@ import me.zhanghai.android.files.compat.isSingleLineCompat
 import me.zhanghai.android.files.databinding.FileItemGridBinding
 import me.zhanghai.android.files.databinding.FileItemListBinding
 import me.zhanghai.android.files.file.FileItem
+import me.zhanghai.android.files.file.asFileSize
 import me.zhanghai.android.files.file.fileSize
 import me.zhanghai.android.files.file.formatShort
 import me.zhanghai.android.files.file.iconRes
@@ -560,10 +561,13 @@ class FileListAdapter(
         val isDirectory = attributes.isDirectory
         val separator = context.getString(R.string.file_item_description_separator)
         val lastModificationTime = attributes.lastModifiedTime().toInstant().formatShort(context)
+        // 白い熊 fork: a directory a disk-usage scan holds shows its size from the scan.
+        val scannedSize = file.skScannedDirectorySize
+            ?.let { it.asFileSize().formatHumanReadable(context) }
         return when (viewType) {
             FileViewType.LIST, FileViewType.GRID ->
                 if (isDirectory) {
-                    null
+                    scannedSize?.let { listOf(lastModificationTime, it).joinToString(separator) }
                 } else {
                     listOf(lastModificationTime, attributes.fileSize.formatHumanReadable(context))
                         .joinToString(separator)
@@ -574,6 +578,8 @@ class FileListAdapter(
                 val parts = mutableListOf<String>()
                 if (!isDirectory) {
                     parts += attributes.fileSize.formatInBytes(context)
+                } else if (scannedSize != null) {
+                    parts += scannedSize
                 }
                 parts += lastModificationTime
                 (attributes as? PosixFileAttributes)?.mode()?.let { parts += it.toModeString() }
@@ -581,7 +587,8 @@ class FileListAdapter(
             }
             FileViewType.WRAPPED ->
                 if (isDirectory) {
-                    lastModificationTime
+                    scannedSize?.let { listOf(lastModificationTime, it).joinToString(separator) }
+                        ?: lastModificationTime
                 } else {
                     listOf(lastModificationTime, attributes.fileSize.formatHumanReadable(context))
                         .joinToString(separator)
@@ -595,7 +602,7 @@ class FileListAdapter(
             FileSortOptions.By.NAME, FileSortOptions.By.NAME_LITERAL ->
                 file.name.take(1).uppercase(Locale.getDefault())
             FileSortOptions.By.TYPE -> file.extension.uppercase(Locale.getDefault())
-            FileSortOptions.By.SIZE -> file.attributes.fileSize.formatHumanReadable(view.context)
+            FileSortOptions.By.SIZE -> file.skSize.asFileSize().formatHumanReadable(view.context)
             FileSortOptions.By.LAST_MODIFIED ->
                 file.attributes.lastModifiedTime().toInstant().formatShort(view.context)
         }

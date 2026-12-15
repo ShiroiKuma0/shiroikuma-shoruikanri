@@ -9,7 +9,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/itemLayout"
     android:layout_width="match_parent"
-    android:layout_height="?listPreferredItemHeightSmall"
+    android:layout_height="wrap_content"
+    android:minHeight="?listPreferredItemHeightSmall"
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
@@ -43,5 +44,15 @@
             android:duplicateParentState="true"
             android:ellipsize="end"
             android:maxLines="1" />
+
+        <!-- 白い熊 fork: how full the storage is; shown only for a storage item. -->
+        <me.zhanghai.android.files.diskusage.SkStorageBarView
+            android:id="@+id/skStorageBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp"
+            android:paddingEnd="16dp"
+            android:visibility="gone" />
     </LinearLayout>
 </me.zhanghai.android.files.ui.CheckableForegroundLinearLayout>

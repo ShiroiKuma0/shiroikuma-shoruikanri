@@ -38,7 +38,13 @@ data class FileSortOptions(
                 comparator = compareBy<FileItem, String>(String.CASE_INSENSITIVE_ORDER) {
                     it.extension
                 }.then(comparator)
-            By.SIZE -> comparator = compareBy<FileItem> { it.attributes.size() }.then(comparator)
+            // 白い熊 fork: a directory a disk-usage scan holds sorts by its size from the scan.
+            By.SIZE -> {
+                val sizes = HashMap<FileItem, Long>()
+                comparator = compareBy<FileItem> { file ->
+                    sizes.getOrPut(file) { file.skSize }
+                }.then(comparator)
+            }
             By.LAST_MODIFIED ->
                 comparator = compareBy<FileItem> { it.attributes.lastModifiedTime() }
                     .then(comparator)
@@ -75,3 +81,21 @@ data class FileSortOptions(
         DESCENDING
     }
 }
+
+// 白い熊 fork: the size the list shows and sorts by — for a directory a disk-usage scan holds, its
+// size from the scan.
+val FileItem.skSize: Long
+    get() = if (attributes.isDirectory) {
+        me.zhanghai.android.files.diskusage.SkDiskUsageStore.directorySize(path)
+            ?: attributes.size()
+    } else {
+        attributes.size()
+    }
+
+/** The size of a directory from a disk-usage scan, or null. */
+val FileItem.skScannedDirectorySize: Long?
+    get() = if (attributes.isDirectory) {
+        me.zhanghai.android.files.diskusage.SkDiskUsageStore.directorySize(path)
+    } else {
+        null
+    }

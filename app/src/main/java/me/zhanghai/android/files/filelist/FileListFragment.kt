@@ -73,6 +73,7 @@ import me.zhanghai.android.files.databinding.FileListFragmentContentIncludeBindi
 import me.zhanghai.android.files.databinding.FileListFragmentIncludeBinding
 import me.zhanghai.android.files.databinding.FileListFragmentSpeedDialIncludeBinding
 import me.zhanghai.android.files.file.FileItem
+import me.zhanghai.android.files.file.asFileSize
 import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.asMimeTypeOrNull
 import me.zhanghai.android.files.file.extension
@@ -180,6 +181,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private val requestAllFilesAccessLauncher = registerForActivityResult(
         RequestAllFilesAccessContract(), this::onRequestAllFilesAccessResult
     )
+    // 白い熊 fork: the disk-usage screen; a path it hands back opens in a new tab.
+    private val skDiskUsageLauncher = registerForActivityResult(
+        me.zhanghai.android.files.diskusage.SkDiskUsageActivity.Contract()
+    ) { path ->
+        if (path != null) {
+            val target = java8.nio.file.Paths.get(path)
+            val activity = activity as? FileListActivity
+            if (activity != null) activity.openInNewTab(target) else navigateTo(target)
+        }
+    }
     private val requestStoragePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(), this::onRequestStoragePermissionResult
     )
@@ -256,6 +267,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
         savedPath = savedInstanceState?.getParcelableSafe<Parcelable>(STATE_SAVED_PATH) as Path?
         setHasOptionsMenu(true)
+        // 白い熊 fork: the saved disk-usage scan gives the directories their sizes.
+        me.zhanghai.android.files.diskusage.SkDiskUsageStore.warmUp()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -583,6 +596,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onResume() {
         super.onResume()
 
+        // 白い熊 fork: a scan may have finished or changed while another screen was shown; the
+        // directories' sizes are drawn again.
+        if (adapter.itemCount > 0) {
+            adapter.notifyItemRangeChanged(0, adapter.itemCount)
+        }
+
         if (!viewModel.isNotificationPermissionRequested) {
             ensureStorageAccess()
         }
@@ -767,6 +786,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 setShowHiddenFiles(!menuBinding.showHiddenFilesItem.isChecked)
                 true
             }
+            R.id.action_sk_disk_usage -> {
+                openSkDiskUsage(currentPath.toFile().path)
+                true
+            }
             R.id.action_sk_show_system_apps -> {
                 AppsFileSystemProvider.showSystemApps = !item.isChecked
                 updateSkShowSystemAppsMenuItem()
@@ -836,6 +859,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateBottomToolbar()
         // 白い熊 fork: the new folder may carry its own grid/separator style.
         refreshSkGridStyle()
+        updateSkStorageBar()
         if (effectiveViewType == FileViewType.GRID) {
             updateSpanCount()
         }
@@ -878,6 +902,27 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             viewModel.pendingState?.let { layoutManager.onRestoreInstanceState(it) }
         }
         updateGocryptfsButton(files)
+        // 白い熊 fork: a reload follows every file job in this directory, so the free space is
+        // read again here.
+        if (stateful is Success) {
+            updateSkStorageBar()
+        }
+    }
+
+    // 白い熊 fork: the storage bar under the path row, for a directory on this device's own file
+    // system; hidden for archives, remote paths, document providers and the apps list.
+    private fun updateSkStorageBar() {
+        val path = currentPath
+        val bar = binding.skStorageBar
+        bar.showText = true
+        bar.setOnClickListener { openSkDiskUsage(path.toFile().path) }
+        bar.setSpace(
+            if (path.isLinuxPath) {
+                me.zhanghai.android.files.diskusage.SkStorageSpace.of(path.toFile().path)
+            } else {
+                null
+            }
+        )
     }
 
     // 白い熊 fork: an unlock (open padlock) button on a gocryptfs cipher dir — a real (linux) path
@@ -1104,6 +1149,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             isVisible = currentPath.isAppsPath
             isChecked = AppsFileSystemProvider.showSystemApps
         }
+        menuBinding.menu.findItem(R.id.action_sk_disk_usage)?.isVisible = currentPath.isLinuxPath
     }
 
     private fun updateShowHiddenFilesMenuItem() {
@@ -1231,13 +1277,36 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         adapter.replaceSelectedFiles(files)
     }
 
+    // 白い熊 fork: the selection title carries the total size of the selected files after their
+    // number. The size of a directory is not known without walking it, so directories are left
+    // out of the sum and a "+" after it says that there is more.
+    private fun skSelectionTitle(files: FileItemSet): String {
+        val count = getString(R.string.file_list_select_title_format, files.size)
+        var size = 0L
+        var hasFile = false
+        var hasDirectory = false
+        for (file in files) {
+            val attributes = file.attributes
+            if (attributes.isDirectory) {
+                hasDirectory = true
+            } else {
+                hasFile = true
+                size += attributes.size()
+            }
+        }
+        if (!hasFile) {
+            return count
+        }
+        val sizeText = size.asFileSize().formatHumanReadable(requireContext())
+        return count + " · " + sizeText + if (hasDirectory) "+" else ""
+    }
+
     private fun updateOverlayToolbar() {
         val files = viewModel.selectedFiles
         val pickOptions = viewModel.pickOptions
         if (files.isNotEmpty()) {
             if (pickOptions != null) {
-                overlayActionMode.title =
-                    getString(R.string.file_list_select_title_format, files.size)
+                overlayActionMode.title = skSelectionTitle(files)
                 overlayActionMode.setMenuResource(R.menu.file_list_pick)
                 val menu = overlayActionMode.menu
                 val isOpen = when (pickOptions.mode) {
@@ -1248,8 +1317,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 menu.findItem(R.id.action_create).isVisible = !isOpen
                 menu.findItem(R.id.action_select_all).isVisible = pickOptions.allowMultiple
             } else {
-                overlayActionMode.title =
-                    getString(R.string.file_list_select_title_format, files.size)
+                overlayActionMode.title = skSelectionTitle(files)
                 overlayActionMode.setMenuResource(R.menu.file_list_select)
                 val menu = overlayActionMode.menu
                 val isAnyFileReadOnly = files.any { it.path.fileSystem.isReadOnly }
@@ -2059,6 +2127,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.drawerLayout?.closeDrawer(GravityCompat.START)
     }
 
+    override fun openSkDiskUsage(path: String) {
+        skDiskUsageLauncher.launch(path)
+    }
+
     private fun ensureStorageAccess() {
         if (viewModel.isStorageAccessRequested) {
             return
@@ -2264,6 +2336,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val breadcrumbLayout: BreadcrumbLayout,
         val skGocryptfsButton: ImageButton,
         val skGridStyleButton: ImageButton,
+        val skStorageBar: me.zhanghai.android.files.diskusage.SkStorageBarView,
         val contentLayout: ViewGroup,
         val progress: ProgressBar,
         val errorText: TextView,
@@ -2295,7 +2368,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     appBarBinding.skTabBar,
                     appBarBinding.breadcrumbLayout,
                     appBarBinding.skGocryptfsButton,
-                    appBarBinding.skGridStyleButton, contentBinding.contentLayout,
+                    appBarBinding.skGridStyleButton, appBarBinding.skStorageBar,
+                    contentBinding.contentLayout,
                     contentBinding.progress, contentBinding.errorText, contentBinding.emptyView,
                     contentBinding.swipeRefreshLayout, contentBinding.recyclerView,
                     bottomBarBinding.bottomBarLayout, bottomBarBinding.bottomToolbar,

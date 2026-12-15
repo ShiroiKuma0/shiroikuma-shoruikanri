@@ -357,4 +357,55 @@
     <string name="sk_open_with_default_badge">Default</string>
     <string name="sk_navigation_apps">Apps</string>
     <string name="sk_apps_show_system">Show system apps</string>
+    <!-- Disk usage -->
+    <string name="sk_disk_used_of_format">%1$s used of %2$s</string>
+    <string name="sk_disk_free_format">%1$s free</string>
+    <string name="sk_ui_group_disk_usage">Disk usage</string>
+    <string name="sk_ui_disk_used">Used space</string>
+    <string name="sk_ui_disk_free">Free space</string>
+    <string name="sk_ui_disk_low">Almost full</string>
+    <string name="sk_ui_disk_text">Text</string>
+    <!-- Disk-usage screen -->
+    <string name="sk_du_title">Disk usage</string>
+    <string name="sk_du_scan">Scan</string>
+    <string name="sk_du_rescan">Rescan</string>
+    <string name="sk_du_sort">Sort</string>
+    <string name="sk_du_sort_size">Size</string>
+    <string name="sk_du_sort_count">Number of files</string>
+    <string name="sk_du_sort_name">Name</string>
+    <string name="sk_du_sort_modified">Last change</string>
+    <string name="sk_du_apparent">Apparent size (length of the files)</string>
+    <string name="sk_du_scan_here">Scan this directory only</string>
+    <string name="sk_du_item_menu">More</string>
+    <string name="sk_du_open_in_file_list">Open in a new tab</string>
+    <string name="sk_du_not_scanned">%1$s has not been scanned yet.</string>
+    <string name="sk_du_cancelled">The scan was cancelled.</string>
+    <string name="sk_du_progress_format">Scanning… %1$s files, %2$s
+%3$s</string>
+    <string name="sk_du_total_format">%1$s · %2$s files</string>
+    <string name="sk_du_scanned_format">Scanned %1$s</string>
+    <string name="sk_du_detail_format">%1$s · %2$s · %3$s files</string>
+    <string name="sk_du_unreadable">Not readable</string>
+    <string name="sk_du_other_volume">Another volume, not scanned</string>
+    <string name="sk_du_selected_format">%1$d selected · %2$s</string>
+    <string name="sk_du_delete_title">Delete for good?</string>
+    <string name="sk_du_delete_message_format">%1$d items, %2$s in all, are deleted for good.</string>
+    <string name="sk_du_view_directories">Directories</string>
+    <string name="sk_du_view_largest">Largest files</string>
+    <string name="sk_du_view_types">By type</string>
+    <string name="sk_du_view_old">Old and big</string>
+    <string name="sk_du_kind_video">Videos</string>
+    <string name="sk_du_kind_image">Images</string>
+    <string name="sk_du_kind_audio">Audio</string>
+    <string name="sk_du_kind_document">Documents</string>
+    <string name="sk_du_kind_archive">Archives</string>
+    <string name="sk_du_kind_apk">App packages</string>
+    <string name="sk_du_kind_other">Other</string>
+    <string name="sk_du_old_min_size_format">At least %1$s</string>
+    <plurals name="sk_du_old_age_format">
+        <item quantity="one">Unchanged for %1$d month</item>
+        <item quantity="other">Unchanged for %1$d months</item>
+    </plurals>
+    <string name="sk_du_nothing">Nothing here.</string>
+    <string name="sk_du_loading">Reading the saved scan…</string>
 </resources>

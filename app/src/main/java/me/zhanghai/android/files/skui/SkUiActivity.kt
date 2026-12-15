@@ -408,6 +408,13 @@ class SkUiActivity : AppActivity() {
             addTextRow(SkThemeSlot.EXTRACT_PROGRESS_SPEED, rowL1Px)
         }
 
+        section("disk_usage", R.string.sk_ui_group_disk_usage, R.drawable.sk_ic_disk_usage, base) {
+            addColorRow(SkThemeSlot.DISK_USED, rowL1Px)
+            addColorRow(SkThemeSlot.DISK_FREE, rowL1Px)
+            addColorRow(SkThemeSlot.DISK_LOW, rowL1Px)
+            addColorRow(SkThemeSlot.DISK_TEXT, rowL1Px)
+        }
+
             // Bottom bar
         section("bottom_bar", R.string.sk_ui_group_bottom_bar, R.drawable.paste_icon_control_normal_24dp, frame) {
             addColorRow(SkThemeSlot.BOTTOM_BAR_BACKGROUND, rowL1Px)
