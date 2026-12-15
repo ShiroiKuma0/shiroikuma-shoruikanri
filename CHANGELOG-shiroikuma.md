@@ -11,35 +11,7 @@ installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
 ### 白い熊 書類管理
 
-- **Disk usage: a saved scan is never thrown away or scanned again for nothing.**
-  - The screen waits until the saved scan has been read (“Reading the saved scan…”) before it
-    decides to scan; a large scan read slowly no longer started a new one.
-  - Scans are kept in the app’s own files instead of its cache, which Android empties when
-    storage runs low — just when this screen is wanted — and which “Clear cache” deletes.
-    Scans saved by earlier builds are moved over.
-  - Every saved scan is read at start, not only that of the internal storage: a directory
-    inside any of them opens in it, and the file list shows sizes from all of them.
-
-## 1.7.5+2026-10-15.07-33.g93c33396+030 — 2026-12-15
-
-### 白い熊 書類管理
-
-- **Disk usage: four views.** A row of chips under the total chooses what the screen lists,
-  always under the directory in view:
-  - **Directories** — the drill-down, as before.
-  - **Largest files** — the 200 largest files anywhere below, each with the place it lies in.
-  - **By type** — the total of videos, images, audio, documents, archives, app packages and
-    the rest, each with its share; a tap lists the files of that kind, largest first.
-  - **Old and big** — files of at least 50 MB that have not changed for six months; both
-    thresholds are chips of their own (10 MB – 1 GB, one month – two years).
-  - A file’s “Open in a new tab” opens the directory it lies in.
-- **Directory sizes in the file list.** Once a scan holds a directory, the file list shows each
-  subdirectory’s size from it beside its date, and “Sort by size” orders directories by it.
-  Nothing is scanned for this; a directory no scan holds shows no size, as before.
-
-## 1.7.5+2026-10-15.07-33.g93c33396+029 — 2026-12-15
-
-### 白い熊 書類管理
+Built as `+027` to `+031`.
 
 - **Disk usage (ディスク使用量): what fills the storage.** A new screen lists the directories
   and files under a root, largest first; each row shows its size, its share of the directory,
@@ -62,11 +34,26 @@ installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
     shared or deleted. A delete runs as the usual file job, and the scan is corrected at once,
     with no rescan.
   - “Scan this directory only” scans the directory in view as a root of its own.
-
-## 1.7.5+2026-10-15.07-33.g93c33396+028 — 2026-12-15
-
-### 白い熊 書類管理
-
+- **Disk usage: four views.** A row of chips under the total chooses what the screen lists,
+  always under the directory in view:
+  - **Directories** — the drill-down, as before.
+  - **Largest files** — the 200 largest files anywhere below, each with the place it lies in.
+  - **By type** — the total of videos, images, audio, documents, archives, app packages and
+    the rest, each with its share; a tap lists the files of that kind, largest first.
+  - **Old and big** — files of at least 50 MB that have not changed for six months; both
+    thresholds are chips of their own (10 MB – 1 GB, one month – two years).
+  - A file’s “Open in a new tab” opens the directory it lies in.
+- **Disk usage: a saved scan is never thrown away or scanned again for nothing.**
+  - The screen waits until the saved scan has been read (“Reading the saved scan…”) before it
+    decides to scan; a large scan read slowly no longer started a new one.
+  - Scans are kept in the app’s own files instead of its cache, which Android empties when
+    storage runs low — just when this screen is wanted — and which “Clear cache” deletes.
+    Scans saved by earlier builds are moved over.
+  - Every saved scan is read at start, not only that of the internal storage: a directory
+    inside any of them opens in it, and the file list shows sizes from all of them.
+- **Directory sizes in the file list.** Once a scan holds a directory, the file list shows each
+  subdirectory’s size from it beside its date, and “Sort by size” orders directories by it.
+  Nothing is scanned for this; a directory no scan holds shows no size, as before.
 - **The storage bar: how full a volume is.** Every storage in the drawer has a thin bar under
   its “free of total”, the used part against the whole. The file list has one under the path
   row, for the volume the shown directory lives on, with “81.2 GB used of 256 GB” at its left
@@ -74,11 +61,6 @@ installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
   shows at once. It is shown on this device’s own file system only — not in archives, on
   remote servers or in the apps list. With less than a tenth free the bar turns red. Its
   colours are a new section of the UI page, “Disk usage” (ディスク使用量).
-
-## 1.7.5+2026-10-15.07-33.g93c33396+027 — 2026-12-14
-
-### 白い熊 書類管理
-
 - **The selection bar shows the total size.** Beside the number of selected files stands
   their size together: “12 · 753.6 MB”. The size of a directory is not known without walking
   it, so selected directories are not counted, and a “+” after the size says so; with

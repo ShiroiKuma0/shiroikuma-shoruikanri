@@ -12,12 +12,12 @@ A fork of [Material Files](https://github.com/zhanghai/MaterialFiles) with **maj
 in-app **gocryptfs** encrypted volumes (no FUSE, no root), **multi-directory tabs**, a full
 **black/yellow theme system**, **six listing views** with per-directory styling, a **progress box with speed and time left** for
 every extraction, copy, move and pack, an **image viewer that
-pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **custom open-with chooser**, **full settings export/import** that can be
+pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **custom open-with chooser**, **full settings export/import** that can be
 **backed up with its data onto a clean phone**, and deep **Termux / share** integration.
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+026`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+031`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -45,7 +45,7 @@ A pure-**black** background with pure-**yellow** text, icons and borders, everyw
 dialogs, menus, toasts, the image viewer, and the new-item button together with the framed dialog
 it opens. Every button is an outlined **pill**, every switch an outlined pill with a dot, and every
 menu a column of full-width pills whose **icons are coloured by what the row does** — open green,
-write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **83 colour
+write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **87 colour
 roles**, one for every separate thing on screen (picker with swatches + hex), **fonts** (import your
 own `.ttf`/`.otf`, set family/weight/size), icon size and spacing — with live previews, folding
 sections and a chip index you can drag to reorder the page.
@@ -107,6 +107,18 @@ no secret to have pasted beforehand and nothing to lose in the wipe. The data mo
 descriptor the caller opens** rather than a directory path — so it lands inside the encrypted, checksummed
 backup instead of beside it, and this app needs **no storage permission at all** on that route.
 
+
+## 📊 Disk usage — what fills the storage
+
+A thin bar under every storage in the drawer and under the path row shows **used against
+total** at a glance, red when space runs low. Tap it, and the **disk-usage screen** lists
+what lies below, largest first, each row with its size, share and a bar: drill into
+directories, or switch to the **largest files**, the **totals by type** (videos, images,
+archives, app packages …) or the **old and big** files. Select, open in a tab, share or
+delete right there — the totals correct themselves without a rescan. Scans are kept, so the
+screen opens instantly with the last one, and the file list shows **directory sizes** from it.
+
+---
 
 ## 📲 Installed apps, as a directory
 “Apps” in the drawer lists everything installed, icons and all, in the normal file list. Select, copy, paste anywhere — a plain app lands as an `.apk`, an app with split APKs as one `.apks` holding the base and every split, built on the fly. System apps are a switch away.
