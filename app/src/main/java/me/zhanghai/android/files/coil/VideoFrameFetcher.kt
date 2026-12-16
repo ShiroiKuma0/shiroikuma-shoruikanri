@@ -63,9 +63,25 @@ class VideoFrameFetcher(
             // 1/3 is the first percentage tried by totem-video-thumbnailer.
             // @see https://gitlab.gnome.org/GNOME/totem/-/blob/master/src/totem-video-thumbnailer.c#L543
             val framePercent = options.parameters.videoFramePercent() ?: (1.0 / 3.0)
-            val frameMicros = TimeUnit.MICROSECONDS.convert(
-                (framePercent * durationMillis).roundToLong(), TimeUnit.MILLISECONDS
-            )
+            // 白い熊 fork: a file may carry a nonsense duration (an MKV with a placeholder of
+            // Long.MAX_VALUE µs); the frame at a third of it lies far past the end and comes back
+            // null. Such a duration is not used, and a missing frame is asked for again at 10 s
+            // and then at the start.
+            val isDurationPlausible = durationMillis in 1..SK_MAX_PLAUSIBLE_DURATION_MILLIS
+            val skFrameMicrosList = buildList {
+                if (isDurationPlausible) {
+                    add(
+                        TimeUnit.MICROSECONDS.convert(
+                            (framePercent * durationMillis).roundToLong(), TimeUnit.MILLISECONDS
+                        )
+                    )
+                }
+                if (!isDurationPlausible || durationMillis > SK_FALLBACK_FRAME_MICROS / 1000) {
+                    add(SK_FALLBACK_FRAME_MICROS)
+                }
+                add(0L)
+            }.distinct()
+            var frameMicros = skFrameMicrosList.first()
             val frameOption = options.parameters.videoFrameOption()
                 ?: MediaMetadataRetriever.OPTION_CLOSEST_SYNC
             val bitmapParams = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -73,32 +89,23 @@ class VideoFrameFetcher(
             } else {
                 null
             }
-            val outBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
-                && srcWidth > 0 && srcHeight > 0) {
-                val dstWidth = options.size.widthPx(options.scale) { srcWidth }
-                val dstHeight = options.size.heightPx(options.scale) { srcHeight }
-                val rawScale = DecodeUtils.computeSizeMultiplier(
-                    srcWidth = srcWidth,
-                    srcHeight = srcHeight,
-                    dstWidth = dstWidth,
-                    dstHeight = dstHeight,
-                    scale = options.scale
-                )
-                val scale = if (options.allowInexactSize) {
-                    rawScale.coerceAtMost(1.0)
-                } else {
-                    rawScale
+            var outBitmap: android.graphics.Bitmap? = null
+            for (skFrameMicros in skFrameMicrosList) {
+                frameMicros = skFrameMicros
+                outBitmap = try {
+                    skGetFrame(retriever, frameMicros, frameOption, bitmapParams, srcWidth, srcHeight)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    null
                 }
-                val width = (scale * srcWidth).roundToInt()
-                val height = (scale * srcHeight).roundToInt()
-                retriever.getScaledFrameAtTimeCompat(
-                    frameMicros, frameOption, width, height, bitmapParams
-                )
-            } else {
-                retriever.getFrameAtTimeCompat(frameMicros, frameOption, bitmapParams)?.also {
-                    srcWidth = it.width
-                    srcHeight = it.height
+                if (outBitmap != null) {
+                    break
                 }
+            }
+            if (outBitmap != null && (srcWidth <= 0 || srcHeight <= 0
+                    || Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1)) {
+                srcWidth = outBitmap.width
+                srcHeight = outBitmap.height
             }
             val dstWidth = options.size.widthPx(options.scale) { srcWidth }
             val dstHeight = options.size.heightPx(options.scale) { srcHeight }
@@ -140,6 +147,46 @@ class VideoFrameFetcher(
                 dataSource = DataSource.DISK
             )
         }
+
+    // 白い熊 fork: upstream's frame grab, moved here so that it can be tried at several times.
+    private fun skGetFrame(
+        retriever: MediaMetadataRetriever,
+        frameMicros: Long,
+        frameOption: Int,
+        bitmapParams: MediaMetadataRetriever.BitmapParams?,
+        srcWidth: Int,
+        srcHeight: Int
+    ): android.graphics.Bitmap? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
+            && srcWidth > 0 && srcHeight > 0) {
+            val dstWidth = options.size.widthPx(options.scale) { srcWidth }
+            val dstHeight = options.size.heightPx(options.scale) { srcHeight }
+            val rawScale = DecodeUtils.computeSizeMultiplier(
+                srcWidth = srcWidth,
+                srcHeight = srcHeight,
+                dstWidth = dstWidth,
+                dstHeight = dstHeight,
+                scale = options.scale
+            )
+            val scale = if (options.allowInexactSize) {
+                rawScale.coerceAtMost(1.0)
+            } else {
+                rawScale
+            }
+            val width = (scale * srcWidth).roundToInt()
+            val height = (scale * srcHeight).roundToInt()
+            retriever.getScaledFrameAtTimeCompat(
+                frameMicros, frameOption, width, height, bitmapParams
+            )
+        } else {
+            retriever.getFrameAtTimeCompat(frameMicros, frameOption, bitmapParams)
+        }
+
+    companion object {
+        // 白い熊 fork: a week; anything longer is taken for a placeholder.
+        private const val SK_MAX_PLAUSIBLE_DURATION_MILLIS = 7L * 24 * 60 * 60 * 1000
+        private const val SK_FALLBACK_FRAME_MICROS = 10_000_000L
+    }
 
     abstract class Factory<T : Any> : Fetcher.Factory<T> {
         override fun create(data: T, options: Options, imageLoader: ImageLoader): Fetcher =
