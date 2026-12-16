@@ -7,6 +7,15 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+032 — 2026-12-16
+
+### 白い熊 書類管理
+
+- **Video thumbnails survive a wrong duration.** A video whose file states a nonsense length
+  (MKVs with a placeholder duration of millions of years) showed only the plain icon: its
+  thumbnail was asked for at a third of that length, far past the end. Such a length is now
+  ignored, and a frame that does not come is asked for again at 10 s and then at the start.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+031 — 2026-12-15
 
 ### 白い熊 書類管理
