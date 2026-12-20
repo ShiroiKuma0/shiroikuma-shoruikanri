@@ -12,12 +12,12 @@ A fork of [Material Files](https://github.com/zhanghai/MaterialFiles) with **maj
 in-app **gocryptfs** encrypted volumes (no FUSE, no root), **multi-directory tabs**, a full
 **black/yellow theme system**, **six listing views** with per-directory styling, a **progress box with speed and time left** for
 every extraction, copy, move and pack, an **image viewer that
-pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **custom open-with chooser**, **full settings export/import** that can be
+pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **clean-old-versions** timeline that clears superseded builds, a **custom open-with chooser**, **full settings export/import** that can be
 **backed up with its data onto a clean phone**, and deep **Termux / share** integration.
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+032`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+035`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -117,6 +117,17 @@ directories, or switch to the **largest files**, the **totals by type** (videos,
 archives, app packages …) or the **old and big** files. Select, open in a tab, share or
 delete right there — the totals correct themselves without a rescan. Scans are kept, so the
 screen opens instantly with the last one, and the file list shows **directory sizes** from it.
+
+---
+
+## 🧹 Clean old versions
+A directory full of app builds — `myapp_1.2.0+004_arm64-v8a.apk` beside `+005`, `+006` … —
+cleans itself up from the ⋮ menu. Every build that a newer build of the same app replaces is
+shown in a near-full-screen dialog, **one card per app as a timeline**: red trash dots for the
+builds that go, a green shield for the one that stays, the app's own icon and name on top.
+Each version is cut into **coloured chips** — version, base date, commit, build number — and
+only the parts that differ are lit, so you see at once that `+124` goes and `+125` stays.
+Untick what you want to keep; nothing is deleted without the red pill.
 
 ---
 
