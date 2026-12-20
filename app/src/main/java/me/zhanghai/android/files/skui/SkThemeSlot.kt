@@ -36,7 +36,8 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     SPEED_DIAL(R.string.sk_ui_group_speed_dial),
     AUDIO_PLAYER(R.string.sk_ui_group_audio_player),
     EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress),
-    DISK_USAGE(R.string.sk_ui_group_disk_usage)
+    DISK_USAGE(R.string.sk_ui_group_disk_usage),
+    OLD_VERSIONS(R.string.sk_ui_group_old_versions)
 }
 
 enum class SkThemeSlot(
@@ -186,7 +187,17 @@ enum class SkThemeSlot(
     DISK_USED("sk_disk_used", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_used),
     DISK_FREE("sk_disk_free", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_free),
     DISK_LOW("sk_disk_low", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_low),
-    DISK_TEXT("sk_disk_text", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_text)
+    DISK_TEXT("sk_disk_text", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_text),
+
+    // Clean old versions: the timeline dialog
+    OLD_GOES("sk_old_goes", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_goes),
+    OLD_STAYS("sk_old_stays", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_stays),
+    OLD_VERSION("sk_old_version", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_version),
+    OLD_DATE("sk_old_date", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_date),
+    OLD_HASH("sk_old_hash", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_hash),
+    OLD_BUILD("sk_old_build", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_build),
+    OLD_TEXT("sk_old_text", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_text),
+    OLD_CARD("sk_old_card", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_card)
 }
 
 private fun Int.withAlphaFraction(fraction: Float): Int =
@@ -377,6 +388,18 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     ) or 0xFF000000.toInt()
     SkThemeSlot.DISK_LOW -> SkUi.PALETTE_RED
     SkThemeSlot.DISK_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
+
+    // Clean old versions: red goes, green stays; the parts of a version each in their colour.
+    SkThemeSlot.OLD_GOES -> skColor(SkThemeSlot.DANGER)
+    SkThemeSlot.OLD_STAYS -> 0xFF3DDC84.toInt()
+    SkThemeSlot.OLD_VERSION -> 0xFFFFFFFF.toInt()
+    SkThemeSlot.OLD_DATE -> 0xFF7DD3FC.toInt()
+    SkThemeSlot.OLD_HASH -> 0xFF9E9E9E.toInt()
+    SkThemeSlot.OLD_BUILD -> 0xFFFF00FF.toInt()
+    SkThemeSlot.OLD_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.OLD_CARD -> ColorUtils.blendARGB(
+        skColor(SkThemeSlot.BACKGROUND), skColor(SkThemeSlot.ACCENT), 0.4f
+    ) or 0xFF000000.toInt()
 }
 
 fun setSkColor(slot: SkThemeSlot, color: Int) = SkUi.setColorOverride(slot.key, color)

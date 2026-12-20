@@ -7,6 +7,33 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+035 — 2026-12-20
+
+### 白い熊 書類管理
+
+Built as `+033` to `+035`.
+
+- **Clean old versions (古い版を整理): the old builds beside a newer one, at a glance.** A new
+  item in the ⋮ menu of a directory on the device finds every build that a newer build of the
+  same app makes redundant — files named `<app>_<version>[_<abi>][-unsigned].<ext>` (APK, APKS,
+  APKM, XAPK, AAB, XPI, DEB, RPM, ZIP, AppImage, EXE, MSI), grouped by app, ABI, signedness and
+  extension. APKs of one package are ordered by their version code, everything else by the
+  version in the name with its numbers compared as numbers, so git-pinned versions order by
+  their base date. A name whose version does not start with “number.number” is no build.
+- **The dialog is a timeline per app**, almost the size of the screen. On top: what goes (red,
+  count and size), how many builds stay (green), a bar of the device’s space with the part to be
+  freed in red and “free space before → after”, and a “Select all” switch. Below, one card per
+  app with its own icon and name (read from the APK), its kind (`apk · arm64-v8a`) and the space
+  it frees; inside, a short timeline from the oldest build down to the one that stays — red
+  trash dots for the builds that go, a green shield for the one that stays, date and size under
+  each. Every version is cut into chips — version, base date, commit, build number, each in its
+  own colour — and only the chips that differ between a deleted build and the kept one are
+  filled, red or green, so a wrong pairing shows at once. A tap on a red build spares it; the
+  delete pill names the count (“6 件を削除”). The ticks survive folding and unfolding. Nothing is
+  deleted without the pill.
+- **Colours on the UI page**, new section “Clean old versions”: deleted build, build that stays,
+  version, base date, commit, build number, text, card frame.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+032 — 2026-12-16
 
 ### 白い熊 書類管理

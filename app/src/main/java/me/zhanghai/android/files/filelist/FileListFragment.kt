@@ -54,6 +54,10 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -790,6 +794,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 openSkDiskUsage(currentPath.toFile().path)
                 true
             }
+            R.id.action_sk_clean_old_versions -> {
+                skCleanOldVersions()
+                true
+            }
             R.id.action_sk_show_system_apps -> {
                 AppsFileSystemProvider.showSystemApps = !item.isChecked
                 updateSkShowSystemAppsMenuItem()
@@ -1150,6 +1158,29 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             isChecked = AppsFileSystemProvider.showSystemApps
         }
         menuBinding.menu.findItem(R.id.action_sk_disk_usage)?.isVisible = currentPath.isLinuxPath
+        menuBinding.menu.findItem(R.id.action_sk_clean_old_versions)?.isVisible =
+            currentPath.isLinuxPath
+    }
+
+    // 白い熊 fork: every build in this directory that a newer build of the same app makes
+    // redundant, offered for deletion — all ticked, nothing deleted without the Delete pill.
+    private fun skCleanOldVersions() {
+        val directory = currentPath
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val oldFiles = withContext(Dispatchers.IO) {
+                SkOldVersions.find(context, directory.toFile())
+            }
+            if (!isAdded || currentPath != directory) {
+                return@launch
+            }
+            if (oldFiles.isEmpty()) {
+                showToast(R.string.sk_old_versions_none)
+                return@launch
+            }
+            SkOldVersions.cached = directory.toFile().path to oldFiles
+            SkOldVersionsDialogFragment.show(directory.toFile().path, this@FileListFragment)
+        }
     }
 
     private fun updateShowHiddenFilesMenuItem() {

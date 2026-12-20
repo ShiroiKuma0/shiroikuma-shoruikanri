@@ -415,6 +415,17 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.DISK_TEXT, rowL1Px)
         }
 
+        section("old_versions", R.string.sk_ui_group_old_versions, R.drawable.delete_icon_control_normal_24dp, SkThemeSlot.SECTION_WARNING) {
+            addColorRow(SkThemeSlot.OLD_GOES, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_STAYS, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_VERSION, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_DATE, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_HASH, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_BUILD, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_TEXT, rowL1Px)
+            addColorRow(SkThemeSlot.OLD_CARD, rowL1Px)
+        }
+
             // Bottom bar
         section("bottom_bar", R.string.sk_ui_group_bottom_bar, R.drawable.paste_icon_control_normal_24dp, frame) {
             addColorRow(SkThemeSlot.BOTTOM_BAR_BACKGROUND, rowL1Px)

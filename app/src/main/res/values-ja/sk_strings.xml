@@ -394,4 +394,26 @@
     </plurals>
     <string name="sk_du_nothing">該当するものはありません。</string>
     <string name="sk_du_loading">保存したスキャン結果を読み込んでいます…</string>
+    <!-- 古い版の整理 -->
+    <string name="sk_old_versions_action">古い版を整理</string>
+    <string name="sk_old_versions_none">このディレクトリに古い版はありません。</string>
+    <string name="sk_old_versions_title_format">古い版：%1$d 件（%2$s）</string>
+    <string name="sk_old_versions_title">古い版の整理</string>
+    <string name="sk_old_versions_goes_format">削除 %1$d 件 · %2$s</string>
+    <string name="sk_old_versions_stays_format">残す %1$d 件</string>
+    <string name="sk_old_versions_free_format">空き容量 %1$s → %2$s</string>
+    <string name="sk_old_versions_meta_format">%1$s · %2$s</string>
+    <string name="sk_old_versions_select_all">すべて選択</string>
+    <plurals name="sk_old_versions_delete_format">
+        <item quantity="other">%d 件を削除</item>
+    </plurals>
+    <string name="sk_ui_group_old_versions">古い版の整理</string>
+    <string name="sk_ui_old_goes">削除する版</string>
+    <string name="sk_ui_old_stays">残す版</string>
+    <string name="sk_ui_old_version">版</string>
+    <string name="sk_ui_old_date">基準日時</string>
+    <string name="sk_ui_old_hash">コミット</string>
+    <string name="sk_ui_old_build">ビルド番号</string>
+    <string name="sk_ui_old_text">文字</string>
+    <string name="sk_ui_old_card">カードの枠</string>
 </resources>
