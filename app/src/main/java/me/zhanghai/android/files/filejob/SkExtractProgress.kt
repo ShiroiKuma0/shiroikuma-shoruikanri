@@ -141,6 +141,39 @@ object SkExtractProgress {
         var isFinished = false
             private set
 
+        // The job is waiting for an answer in its conflict or error dialog: the progress dialog
+        // steps aside meanwhile (it would cover that dialog, and its Cancel would end the job
+        // under it), and comes back afterwards if it was up or about to be.
+        private val _awaitingUserLiveData = MutableLiveData(false)
+        val awaitingUserLiveData: LiveData<Boolean>
+            get() = _awaitingUserLiveData
+
+        @Volatile
+        var isAwaitingUser = false
+            private set
+
+        @Volatile
+        var isClosedForQuestion = false
+
+        fun beginUserQuestion() {
+            isAwaitingUser = true
+            _awaitingUserLiveData.postValue(true)
+        }
+
+        fun endUserQuestion() {
+            isAwaitingUser = false
+            _awaitingUserLiveData.postValue(false)
+            mainHandler.post {
+                if (isClosedForQuestion && !isAwaitingUser && !isFinished && !isHiddenByUser) {
+                    isClosedForQuestion = false
+                    application.startActivity(
+                        SkExtractProgressActivity.createIntent(jobId)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+        }
+
         @Volatile
         private var attachedDialogCount = 0
 
@@ -328,6 +361,10 @@ object SkExtractProgress {
         val activityReference = WeakReference(context as? Activity)
         mainHandler.postDelayed({
             val activity = activityReference.get()
+            if (session.isAwaitingUser) {
+                session.isClosedForQuestion = true
+                return@postDelayed
+            }
             if (!session.isFinished && activity != null && !activity.isFinishing
                 && !activity.isDestroyed) {
                 activity.startActivity(SkExtractProgressActivity.createIntent(job.id))

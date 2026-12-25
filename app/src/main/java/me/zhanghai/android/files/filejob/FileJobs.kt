@@ -510,6 +510,7 @@ private class TransferInfo(scanInfo: ScanInfo, val target: Path?) {
 @Throws(InterruptedIOException::class)
 private fun FileJob.showUserAction(exception: UserActionRequiredException): Boolean =
     try {
+        skProgress?.beginUserQuestion()
         runBlocking {
             suspendCoroutine { continuation ->
                 val userAction = exception.getUserAction(continuation, service)
@@ -520,6 +521,8 @@ private fun FileJob.showUserAction(exception: UserActionRequiredException): Bool
         }
     } catch (e: InterruptedException) {
         throw InterruptedIOException().apply { initCause(e) }
+    } finally {
+        skProgress?.endUserQuestion()
     }
 
 @Throws(InterruptedIOException::class)
@@ -533,6 +536,7 @@ private fun FileJob.showErrorDialog(
     neutralButtonText: CharSequence?
 ): ErrorResult =
     try {
+        skProgress?.beginUserQuestion()
         runBlocking {
             suspendCoroutine { continuation ->
                 BackgroundActivityStarter.startActivity(
@@ -549,6 +553,8 @@ private fun FileJob.showErrorDialog(
         }
     } catch (e: InterruptedException) {
         throw InterruptedIOException().apply { initCause(e) }
+    } finally {
+        skProgress?.endUserQuestion()
     }
 
 private fun FileJob.getReadOnlyFileStore(path: Path, exception: IOException): PosixFileStore? {
@@ -576,6 +582,7 @@ private fun FileJob.showConflictDialog(
     type: CopyMoveType
 ): ConflictResult =
     try {
+        skProgress?.beginUserQuestion()
         runBlocking {
             suspendCoroutine { continuation ->
                 BackgroundActivityStarter.startActivity(
@@ -593,6 +600,8 @@ private fun FileJob.showConflictDialog(
         }
     } catch (e: InterruptedException) {
         throw InterruptedIOException().apply { initCause(e) }
+    } finally {
+        skProgress?.endUserQuestion()
     }
 
 enum class CopyMoveType {

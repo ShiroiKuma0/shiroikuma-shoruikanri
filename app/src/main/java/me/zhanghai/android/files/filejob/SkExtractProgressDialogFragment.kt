@@ -126,6 +126,13 @@ class SkExtractProgressDialogFragment : AppCompatDialogFragment() {
             }
         }
         session.liveData.observe(this) { onSnapshot(it) }
+        session.awaitingUserLiveData.observe(this) { awaiting ->
+            if (awaiting && !isFinishedMode) {
+                session.isClosedForQuestion = true
+                hideKeyboard()
+                finish()
+            }
+        }
         lifecycleScope.launchWhenStarted {
             while (true) {
                 renderElapsed()
