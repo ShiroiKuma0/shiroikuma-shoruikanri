@@ -12,12 +12,12 @@ A fork of [Material Files](https://github.com/zhanghai/MaterialFiles) with **maj
 in-app **gocryptfs** encrypted volumes (no FUSE, no root), **multi-directory tabs**, a full
 **black/yellow theme system**, **six listing views** with per-directory styling, a **progress box with speed and time left** for
 every extraction, copy, move and pack, an **image viewer that
-pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **clean-old-versions** timeline that clears superseded builds, a **custom open-with chooser**, **full settings export/import** that can be
+pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **clean-old-versions** timeline that clears superseded builds, **one-tap quick targets** to send, copy or move the selection, a **custom open-with chooser**, **full settings export/import** that can be
 **backed up with its data onto a clean phone**, and deep **Termux / share** integration.
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+035`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+038`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -153,6 +153,16 @@ bottom, not a full-screen takeover. The list stays visible and usable behind it,
 browsing while it plays. Filename, a seek bar, play/pause and the time read-out; it auto-plays,
 survives rotation, and closing it stops playback. A remembered open-with default still wins if you'd
 rather use another player, and the player's colours and fonts are tunable from the UI page.
+
+## ⚡ Quick targets — send, copy or move in one tap
+
+The places you send things to every day become **one-tap targets**: share to one app without the
+chooser, run one Termux script, or **copy or move into a fixed directory**. They sit as a
+**two-column block at the top of the long-press menu** and in a **quick bar of pills under the
+toolbar** — each place with its own targets in its own order, **drag a pill to reorder it**. Every
+target has its own name, icon and colour, with a small badge for its kind, and the kinds have their
+own colours (blue send, yellow copy, magenta move). A quick move has **Undo** in the snackbar that
+follows it. Long-press a file to select it, long-press it again for the menu.
 
 ## 📤 Share & Termux, your way
 
