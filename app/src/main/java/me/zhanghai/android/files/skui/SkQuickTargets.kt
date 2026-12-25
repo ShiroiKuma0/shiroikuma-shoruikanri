@@ -9,8 +9,9 @@
  * changes it in both places.
  *
  * Every target has a kind, a destination, a name, an icon and a colour. The colour is the
- * kind's own (UI page → Quick targets: send blue, copy yellow, move magenta, chosen with 白い熊
- * so the three stay apart also for eyes that merge green and orange) unless the target sets its
+ * kind's own (UI page → Quick targets: send blue, move yellow, copy dim yellow — send and move
+ * are the main two; chosen with 白い熊 on 2026-12-25, keeping clear of green/orange/red pairs,
+ * which 白い熊's eyes merge) unless the target sets its
  * own. A small badge on the icon repeats the kind.
  *
  * A move can be undone: before the move starts, the job notes which names did not exist in the
@@ -190,7 +191,7 @@ object SkQuickTargets {
 
     /** The colours the editor offers after "Kind colour"; the last swatch opens the picker. */
     val COLORS: IntArray = intArrayOf(
-        0xFF3399FF.toInt(), 0xFFFFFF00.toInt(), 0xFFCC00CC.toInt(), 0xFFFF2222.toInt(),
+        0xFF3399FF.toInt(), 0xFFFFFF00.toInt(), 0xFF8C8C00.toInt(), 0xFFFF2222.toInt(),
         0xFFFF8800.toInt(), 0xFF33DD33.toInt(), 0xFF00DDEE.toInt(), 0xFFAA66FF.toInt(),
         0xFFFFFFFF.toInt()
     )
@@ -494,6 +495,9 @@ object SkQuickTargets {
             }
         if (SkUi.isSkThemeEnabled) {
             val density = activity.resources.displayMetrics.density
+            // The snackbar's layout tints every background it is given with the theme's
+            // inverse-surface colour (near white) — clear that tint before laying our panel down.
+            snackbar.view.backgroundTintList = null
             snackbar.view.background = skPanel(
                 density, skColor(SkThemeSlot.TOAST_GROUND), skColor(SkThemeSlot.TOAST_FRAME), 16f
             )

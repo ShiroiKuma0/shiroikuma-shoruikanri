@@ -408,10 +408,11 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
         skColor(SkThemeSlot.BACKGROUND), skColor(SkThemeSlot.ACCENT), 0.4f
     ) or 0xFF000000.toInt()
 
-    // Quick targets: send blue, copy the accent yellow, move magenta.
+    // Quick targets: send blue, move the accent yellow (send and move are the main two),
+    // copy a dim yellow (白い熊, 2026-12-25).
     SkThemeSlot.QUICK_SEND -> 0xFF3399FF.toInt()
-    SkThemeSlot.QUICK_COPY -> skColor(SkThemeSlot.ACCENT)
-    SkThemeSlot.QUICK_MOVE -> 0xFFCC00CC.toInt()
+    SkThemeSlot.QUICK_COPY -> 0xFF8C8C00.toInt()
+    SkThemeSlot.QUICK_MOVE -> skColor(SkThemeSlot.ACCENT)
 }
 
 fun setSkColor(slot: SkThemeSlot, color: Int) = SkUi.setColorOverride(slot.key, color)
