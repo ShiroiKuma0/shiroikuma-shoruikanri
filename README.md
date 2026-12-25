@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+038`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+041`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -67,7 +67,9 @@ like copying:** select, tap the pack icon, walk to the target directory, tap **P
 **List, Grid, Compact, Column, Detailed** and **Wrapped** views — and each **directory remembers its own
 view**, restored as you navigate (Back included), defaulting to List. **File names are shown in
 full**: a long name wraps onto as many lines as it needs instead of losing its middle to a `…`, so
-build numbers, dates and episode numbers stay readable. Style the grid to taste — image
+build numbers, dates and episode numbers stay readable. In the **grid** the type icon and ⋮ sit on
+the photo's bottom corners, so the name gets the **tile's whole width** on a line of its own —
+shrunk to fit, cut in the middle only as a last resort. Style the grid to taste — image
 size, padding down to zero, a name-over-photo overlay for **seamless photo walls**, or no names at
 all — and set **row/column separators** as a clean lattice. Every tweak can be a **global default**
 or a **per-directory override** from a sheet on the address line, remembered per path.
@@ -161,7 +163,7 @@ chooser, run one Termux script, or **copy or move into a fixed directory**. They
 **two-column block at the top of the long-press menu** and in a **quick bar of pills under the
 toolbar** — each place with its own targets in its own order, **drag a pill to reorder it**. Every
 target has its own name, icon and colour, with a small badge for its kind, and the kinds have their
-own colours (blue send, yellow copy, magenta move). A quick move has **Undo** in the snackbar that
+own colours (blue send, yellow move, dim yellow copy). A quick move has **Undo** in the snackbar that
 follows it. Long-press a file to select it, long-press it again for the menu.
 
 ## 📤 Share & Termux, your way

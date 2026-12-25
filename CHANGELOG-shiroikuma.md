@@ -7,6 +7,30 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+041 — 2026-12-25
+
+### 白い熊 書類管理
+
+- **The Undo bar after a quick move is black and yellow again.** Material's snackbar tinted the
+  panel we gave it with the theme's near-white surface, so it flashed yellow text on white; the
+  tint is now cleared before our panel is laid down.
+- **Quick-target kind colours: Move yellow, Copy dim yellow.** Send and Move are the two main
+  quick targets, so Move takes the accent yellow `#FFFF00` (its pills and the Undo bar's
+  “元に戻す”) and Copy a dim yellow `#8C8C00`; Send stays blue. The magenta of Move is gone. The
+  target editor's colour swatches offer the dim yellow in magenta's place (magenta is still there
+  through “…”). A colour set on a target or on the UI page still wins.
+- **Grid: the file name on a line of its own.** The type icon and the ⋮ button sat beside the
+  name under the image, leaving a large name only four characters (“2026 / 09…”). They now sit on
+  the image's bottom corners, each on a small dark disc (tapping the icon still selects), and the
+  name takes the tile's full width: one line, shrunk to fit down to 70 % of the configured size,
+  and cut in the middle only when even that is too long, so the extension stays visible. With the
+  name drawn over the image (the grid style's overlay switch) it lies on a dark band along the
+  bottom, and the discs sit just above it.
+
+### Upstream Material Files
+
+- Nothing new: still based on `93c33396` (2026-10-15), three commits past `v1.7.5`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+038 — 2026-12-25
 
 ### 白い熊 書類管理
