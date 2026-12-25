@@ -151,8 +151,18 @@ class FileJobService : Service() {
             startJob(DeleteFileJob(paths), context)
         }
 
-        fun move(sources: List<Path>, targetDirectory: Path, context: Context) {
+        fun move(
+            sources: List<Path>,
+            targetDirectory: Path,
+            context: Context,
+            // 白い熊 fork: the hooks of a quick target's move (FileJob.skBeforeRun /
+            // skAfterSuccess), for its Undo.
+            skBeforeRun: (() -> Unit)? = null,
+            skAfterSuccess: (() -> Unit)? = null
+        ) {
             val job = MoveFileJob(sources, targetDirectory)
+            job.skBeforeRun = skBeforeRun
+            job.skAfterSuccess = skAfterSuccess
             // 白い熊 fork: a progress dialog.
             SkExtractProgress.prepare(
                 job, SkExtractProgress.Kind.MOVE, sources, targetDirectory, context

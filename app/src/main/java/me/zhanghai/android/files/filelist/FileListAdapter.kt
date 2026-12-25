@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -46,6 +47,10 @@ import me.zhanghai.android.files.provider.common.isEncrypted
 import me.zhanghai.android.files.provider.common.toModeString
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.skui.SkGridEffective
+import me.zhanghai.android.files.skui.SkQuickMenuBlock
+import me.zhanghai.android.files.skui.SkQuickPlace
+import me.zhanghai.android.files.skui.SkQuickTarget
+import me.zhanghai.android.files.skui.SkQuickTargets
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.SkUi
 import me.zhanghai.android.files.skui.applySkSlot
@@ -284,8 +289,36 @@ class FileListAdapter(
         menu.findItem(R.id.action_extract).isVisible = file.isArchiveFile
         menu.findItem(R.id.action_archive).isVisible = !isArchivePath
         menu.findItem(R.id.action_add_bookmark).isVisible = file.attributes.isDirectory
+        // 白い熊 fork: the quick targets on top — one block of two columns with the 白い熊
+        // theme, plain rows without it.
+        val quickTargets = if (hasPickOptions) emptyList() else SkQuickTargets.of(SkQuickPlace.MENU)
+        val quickIds = mutableMapOf<Int, SkQuickTarget>()
+        menu.findItem(R.id.action_sk_quick_block).isVisible =
+            !hasPickOptions && SkUi.isSkThemeEnabled
+        if (!hasPickOptions) {
+            if (SkUi.isSkThemeEnabled) {
+                SkQuickMenuBlock.current = SkQuickMenuBlock.Binding(
+                    quickTargets,
+                    onRun = { listener.runQuickTarget(it, file) },
+                    onLongPress = { listener.showQuickTargetMenu(it, SkQuickPlace.MENU) },
+                    onAdd = { listener.addQuickTarget(SkQuickPlace.MENU) }
+                ).apply { dismiss = { popupMenu.dismiss() } }
+            } else {
+                quickTargets.forEach { target ->
+                    val itemId = View.generateViewId()
+                    quickIds[itemId] = target
+                    menu.add(Menu.NONE, itemId, Menu.NONE, SkQuickTargets.label(anchor.context, target))
+                }
+            }
+        }
+        popupMenu.setOnDismissListener { SkQuickMenuBlock.current = null }
         popupMenu.setOnMenuItemClickListener {
+            quickIds[it.itemId]?.let { target ->
+                listener.runQuickTarget(target, file)
+                return@setOnMenuItemClickListener true
+            }
             when (it.itemId) {
+                R.id.action_sk_quick_block -> true
                 R.id.action_select -> {
                     selectFile(file)
                     true
@@ -455,11 +488,17 @@ class FileListAdapter(
                     selectFile(file)
                 }
             }
-            // 白い熊 fork: a long press pops up the item menu — everything the overflow
-            // ("hamburger") button offers, (de)selection included — instead of just toggling
-            // the selection. It anchors on the overflow button when that is actually on screen,
-            // and on the item itself otherwise (the grid views can hide the whole name row).
+            // 白い熊 fork: a long press on a file that is not selected selects it; a long press
+            // on a selected one (or on one that cannot be selected) pops up the item menu —
+            // everything the overflow ("hamburger") button offers. A plain tap on a selected
+            // file deselects it (above). The menu anchors on the overflow button when that is
+            // actually on screen, and on the item itself otherwise (the grid views can hide the
+            // whole name row).
             setOnLongClickListener {
+                if (file !in selectedFiles && isFileSelectable(file)) {
+                    selectFile(file)
+                    return@setOnLongClickListener true
+                }
                 showPopupMenu(
                     file, if (holder.menuButton.isShown) holder.menuButton else holder.itemLayout
                 )
@@ -691,5 +730,9 @@ class FileListAdapter(
         fun addBookmark(file: FileItem)
         fun createShortcut(file: FileItem)
         fun showPropertiesDialog(file: FileItem)
+        // 白い熊 fork: quick targets (SkQuickTargets) from a file's menu.
+        fun runQuickTarget(target: SkQuickTarget, file: FileItem)
+        fun showQuickTargetMenu(target: SkQuickTarget, place: SkQuickPlace)
+        fun addQuickTarget(place: SkQuickPlace)
     }
 }

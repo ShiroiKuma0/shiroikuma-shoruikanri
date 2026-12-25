@@ -37,7 +37,8 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     AUDIO_PLAYER(R.string.sk_ui_group_audio_player),
     EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress),
     DISK_USAGE(R.string.sk_ui_group_disk_usage),
-    OLD_VERSIONS(R.string.sk_ui_group_old_versions)
+    OLD_VERSIONS(R.string.sk_ui_group_old_versions),
+    QUICK_TARGETS(R.string.sk_quick_title)
 }
 
 enum class SkThemeSlot(
@@ -197,7 +198,13 @@ enum class SkThemeSlot(
     OLD_HASH("sk_old_hash", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_hash),
     OLD_BUILD("sk_old_build", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_build),
     OLD_TEXT("sk_old_text", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_text),
-    OLD_CARD("sk_old_card", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_card)
+    OLD_CARD("sk_old_card", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_card),
+
+    // Quick targets: the colour of each kind (a target may override it). Chosen with 白い熊 so
+    // that the three stay apart also for eyes that merge green and orange.
+    QUICK_SEND("sk_quick_send", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_send),
+    QUICK_COPY("sk_quick_copy", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_copy),
+    QUICK_MOVE("sk_quick_move", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_move)
 }
 
 private fun Int.withAlphaFraction(fraction: Float): Int =
@@ -400,6 +407,11 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.OLD_CARD -> ColorUtils.blendARGB(
         skColor(SkThemeSlot.BACKGROUND), skColor(SkThemeSlot.ACCENT), 0.4f
     ) or 0xFF000000.toInt()
+
+    // Quick targets: send blue, copy the accent yellow, move magenta.
+    SkThemeSlot.QUICK_SEND -> 0xFF3399FF.toInt()
+    SkThemeSlot.QUICK_COPY -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.QUICK_MOVE -> 0xFFCC00CC.toInt()
 }
 
 fun setSkColor(slot: SkThemeSlot, color: Int) = SkUi.setColorOverride(slot.key, color)

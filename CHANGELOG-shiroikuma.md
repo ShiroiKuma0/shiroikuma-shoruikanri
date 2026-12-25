@@ -7,6 +7,45 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+038 — 2026-12-25
+
+### 白い熊 書類管理
+
+- **Quick targets (クイック送り先): share, copy or move in one tap.** A target sends the selected
+  files to one fixed place — one share activity, without the chooser; one Termux script, with
+  the real paths; or a fixed directory to copy or move them into, through the usual transfer job
+  and its progress dialog. Every target has a kind, a destination, a name, an icon (25 glyphs,
+  or the app’s own icon for a share or Termux target) and a colour; a small badge on the icon
+  repeats the kind.
+- **Two places, each with its own targets in its own order.** A block of two columns of pills at
+  the top of a file’s long-press menu, closed by “Add…”; and the quick bar, a row of pills under
+  the toolbar that scrolls sideways, with a “+” at its end. The bar is always shown (a switch on
+  the UI page turns it off); with nothing selected its pills are dimmed and do nothing. From the
+  menu a target acts on the whole selection when the long-pressed file is part of it, else on
+  that file.
+- **Editing in place.** A long press on a target offers Edit, Arrange, Remove from here and
+  Delete. The editor asks for the kind, then the destination (the app from a list of share
+  activities, the script, or the directory — typed or picked); name, icon and colour follow and
+  can be changed, with a live preview pill on top and switches for the menu and the bar. The
+  arranging dialog has a tab per place and one for the whole library: drag to reorder, ✕ to take
+  a target out of a place, “Add from the library…”, “New quick target”.
+- **Kind colours** on the UI page (section Quick targets): send blue `#3399FF`, copy the accent
+  yellow, move magenta `#CC00CC` — chosen to stay apart also for eyes that merge green and
+  orange. A target may set its own colour.
+- **A quick move can be undone** from the snackbar that follows it: exactly the items the move
+  put into names that were free before are moved back; nothing that was there already is
+  touched.
+- The quick targets travel with Export/Import, in the share category.
+- **Quick targets drag to reorder** — in the quick bar, in the menu block and in the arranging
+  dialog: a long press lifts the pill, and the others make room as it moves. A long press let
+  go without moving still opens the target’s menu. The arranging dialog lost its drag handles,
+  which never worked inside the scrolling dialog.
+- **The progress dialog no longer covers a conflict or error dialog.** It stays away while the
+  job waits for an answer, and comes back afterwards. Its Cancel used to end the job under the
+  conflict dialog, so a Replace pressed there afterwards did nothing.
+- **Long press selects.** A long press on a file that is not selected selects it; a long press
+  on a selected file opens its menu; a tap on a selected file deselects it.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+035 — 2026-12-20
 
 ### 白い熊 書類管理

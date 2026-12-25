@@ -23,10 +23,17 @@ abstract class FileJob {
     // dialog — an extraction, a copy, a move, the creation of an archive.
     internal var skProgress: SkExtractProgress.Session? = null
 
+    // 白い熊 fork: hooks of a quick target's move (SkQuickTargets) — the first runs on the job's
+    // thread before the job starts, the second after it has finished without an error.
+    internal var skBeforeRun: (() -> Unit)? = null
+    internal var skAfterSuccess: (() -> Unit)? = null
+
     fun runOn(service: FileJobService) {
         this.service = service
         try {
+            skBeforeRun?.invoke()
             run()
+            skAfterSuccess?.invoke()
             // TODO: Toast
         } catch (e: InterruptedIOException) {
             // TODO

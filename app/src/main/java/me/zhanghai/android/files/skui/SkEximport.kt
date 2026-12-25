@@ -193,6 +193,7 @@ object SkEximport {
                 JSONObject()
                     .put("termux", prefsToJson(namedPrefs("sk_termux")))
                     .put("share", prefsToJson(namedPrefs("sk_share")))
+                    .put("quick", prefsToJson(namedPrefs(SkQuickTargets.PREFS_NAME)))
             Cat.OPEN_WITH -> prefsToJson(namedPrefs("sk_open_with"))
             Cat.APK_ROUTE -> prefsToJson(namedPrefs(SkApkRoute.PREFS_NAME))
         }
@@ -294,7 +295,10 @@ object SkEximport {
             Cat.OPEN_TABS -> jsonToPrefs(defaultSharedPreferences, json) { it == OPEN_TABS_KEY }
             Cat.SHARE ->
                 jsonToPrefs(namedPrefs("sk_termux"), json.optJSONObject("termux")) +
-                    jsonToPrefs(namedPrefs("sk_share"), json.optJSONObject("share"))
+                    jsonToPrefs(namedPrefs("sk_share"), json.optJSONObject("share")) +
+                    jsonToPrefs(
+                        namedPrefs(SkQuickTargets.PREFS_NAME), json.optJSONObject("quick")
+                    )
             Cat.OPEN_WITH -> jsonToPrefs(namedPrefs("sk_open_with"), json)
             Cat.APK_ROUTE -> jsonToPrefs(namedPrefs(SkApkRoute.PREFS_NAME), json)
         }
@@ -334,6 +338,7 @@ object SkEximport {
             namedPrefs("sk_grid_styles"),
             namedPrefs("sk_termux"),
             namedPrefs("sk_share"),
+            namedPrefs(SkQuickTargets.PREFS_NAME),
             namedPrefs("sk_open_with"),
             namedPrefs(SkApkRoute.PREFS_NAME),
             defaultSharedPreferences,

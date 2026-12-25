@@ -94,6 +94,22 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Quick targets** (2026-12-25, released in `1.7.5+038`). `skui/SkQuickTargets.kt` (model,
+  the `sk_quick_targets` preferences: a library of targets plus one id list per place —
+  `SkQuickPlace.MENU` / `BAR` — and running them: share to one component, Termux, copy, move
+  with Undo through `FileJob.skBeforeRun` / `skAfterSuccess`), `SkQuickViews.kt` (badged icon,
+  pills, `SkQuickGrid`, `SkQuickBar`, and `SkQuickMenuBlock` — the menu item
+  `action_sk_quick_block` at the top of `file_item.xml`, whose row `SkPillMenuItemView` swaps
+  for two columns of pills; the binding is set by `FileListAdapter.showPopupMenu`),
+  `SkQuickTargetEditor.kt`, `SkQuickArrange.kt`. Kind colours are the roles `QUICK_SEND` /
+  `QUICK_COPY` / `QUICK_MOVE` (blue, accent yellow, `#CC00CC` — 白い熊 cannot tell green from
+  orange; avoid green/orange/red pairs). The bar sits in `file_list_fragment_app_bar_include.xml`
+  under the toolbar, bound by `FileListFragment.updateSkQuickBar`. Pills are reordered by dragging
+  (`SkPillDrag`: long press lifts, a still long press opens the target's menu), released in
+  `1.7.5+038` together with "long press selects" (`FileListAdapter`) and the progress dialog
+  stepping aside while a job asks (`SkExtractProgress.Session.beginUserQuestion` from
+  `FileJobs.kt`'s conflict / error / user-action dialogs).
+
 - **Disk usage** (2026-12-15, built as `1.7.5+028`–`+031`).
   `diskusage/`: `SkStorageBarView` (the used/total bar in the drawer under each local storage
   and under the file list's path row; `SkStorageSpace.of` uses the drawer's own `JavaFile`

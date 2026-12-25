@@ -4,4 +4,6 @@
 <resources>
     <item name="action_sk_copy_url" type="id" />
     <item name="action_sk_copy_password" type="id" />
+    <!-- 白い熊 fork: the quick-target block at the top of a file's menu (SkQuickMenuBlock). -->
+    <item name="action_sk_quick_block" type="id" />
 </resources>

@@ -111,6 +111,15 @@ import me.zhanghai.android.files.skui.SkOpenWithDialog
 import me.zhanghai.android.files.skui.SkSeparatorDecoration
 import me.zhanghai.android.files.skui.SkSeparators
 import me.zhanghai.android.files.skui.SkShareDialog
+import me.zhanghai.android.files.skui.SkAction
+import me.zhanghai.android.files.skui.SkIconRole
+import me.zhanghai.android.files.skui.SkQuickArrange
+import me.zhanghai.android.files.skui.SkQuickBar
+import me.zhanghai.android.files.skui.SkQuickPlace
+import me.zhanghai.android.files.skui.SkQuickTarget
+import me.zhanghai.android.files.skui.SkQuickTargetEditor
+import me.zhanghai.android.files.skui.SkQuickTargets
+import me.zhanghai.android.files.skui.showActions
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.SkTooltip
 import me.zhanghai.android.files.skui.SkUi
@@ -599,6 +608,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     override fun onResume() {
         super.onResume()
+
+        // 白い熊 fork: the quick targets may have been changed on the UI page.
+        updateSkQuickBar()
 
         // 白い熊 fork: a scan may have finished or changed while another screen was shown; the
         // directories' sizes are drawn again.
@@ -1242,6 +1254,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun onPickOptionsChanged(pickOptions: PickOptions?) {
+        updateSkQuickBar()
         val title = if (pickOptions == null) {
             getString(R.string.file_list_title)
         } else {
@@ -1306,6 +1319,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun onSelectedFilesChanged(files: FileItemSet) {
         updateOverlayToolbar()
         adapter.replaceSelectedFiles(files)
+        updateSkQuickBar()
     }
 
     // 白い熊 fork: the selection title carries the total size of the selected files after their
@@ -2120,6 +2134,91 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         FilePropertiesDialogFragment.show(file, this)
     }
 
+    // 白い熊 fork: quick targets (SkQuickTargets) — the quick bar under the toolbar and the
+    // block at the top of a file's menu.
+    private fun updateSkQuickBar() {
+        if (!this::binding.isInitialized) {
+            return
+        }
+        val shown = SkQuickTargets.isBarShown && viewModel.pickOptions == null
+        binding.skQuickBar.isVisible = shown
+        if (!shown) {
+            return
+        }
+        binding.skQuickBar.bind(
+            SkQuickTargets.of(SkQuickPlace.BAR), viewModel.selectedFiles.isNotEmpty(),
+            onRun = { runQuickTarget(it, viewModel.selectedFiles.toList()) },
+            onLongPress = { target, _ -> showQuickTargetMenu(target, SkQuickPlace.BAR) },
+            onAdd = { addQuickTarget(SkQuickPlace.BAR) }
+        )
+    }
+
+    private fun runQuickTarget(target: SkQuickTarget, files: List<FileItem>) {
+        if (files.isEmpty()) {
+            return
+        }
+        if (SkQuickTargets.run(
+                requireActivity(), target, files.map { it.path }, files.map { it.mimeType }
+            )) {
+            viewModel.selectFiles(FileItemSet().apply { addAll(files) }, false)
+        }
+    }
+
+    // From a file's menu: the whole selection when the file is part of it, else the file.
+    override fun runQuickTarget(target: SkQuickTarget, file: FileItem) {
+        val selected = viewModel.selectedFiles
+        runQuickTarget(
+            target, if (file in selected) selected.toList() else listOf(file)
+        )
+    }
+
+    override fun showQuickTargetMenu(target: SkQuickTarget, place: SkQuickPlace) {
+        val activity = requireActivity() as AppCompatActivity
+        val actions = listOf(
+            SkAction(
+                getString(R.string.sk_quick_edit), R.drawable.sk_ic_edit, SkIconRole.WRITE,
+                opens = true
+            ) { SkQuickTargetEditor(activity, target) { updateSkQuickBar() } },
+            SkAction(
+                getString(R.string.sk_quick_arrange), R.drawable.drag_handle_icon_white_24dp,
+                SkIconRole.VIEW, opens = true
+            ) { SkQuickArrange(activity, place, currentPath) { updateSkQuickBar() } },
+            SkAction(
+                getString(
+                    if (place == SkQuickPlace.MENU) R.string.sk_quick_remove_from_menu
+                    else R.string.sk_quick_remove_from_bar
+                ), R.drawable.close_icon_control_normal_24dp, SkIconRole.BLOCK
+            ) {
+                SkQuickTargets.setIn(place, target.id, false)
+                updateSkQuickBar()
+            },
+            SkAction(
+                getString(R.string.sk_quick_delete_title),
+                R.drawable.delete_icon_control_normal_24dp, SkIconRole.DELETE, opens = true
+            ) {
+                SkMaterialAlertDialogBuilder(activity, destructive = true)
+                    .setTitle(R.string.sk_quick_delete_title)
+                    .setMessage(R.string.sk_quick_delete_message)
+                    .setPositiveButton(R.string.delete) { _, _ ->
+                        SkQuickTargets.delete(target.id)
+                        updateSkQuickBar()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        )
+        SkMaterialAlertDialogBuilder(activity)
+            .setTitle(SkQuickTargets.label(activity, target))
+            .setNegativeButton(android.R.string.cancel, null)
+            .showActions(actions)
+    }
+
+    override fun addQuickTarget(place: SkQuickPlace) {
+        SkQuickTargetEditor(
+            requireActivity() as AppCompatActivity, null, currentPath, place
+        ) { updateSkQuickBar() }
+    }
+
     private fun showCreateFileDialog() {
         CreateFileDialogFragment.show(this)
     }
@@ -2364,6 +2463,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val toolbar: Toolbar,
         val overlayToolbar: Toolbar,
         val skTabBar: SkFolderTabBar,
+        val skQuickBar: SkQuickBar,
         val breadcrumbLayout: BreadcrumbLayout,
         val skGocryptfsButton: ImageButton,
         val skGridStyleButton: ImageButton,
@@ -2397,6 +2497,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     includeBinding.persistentBarLayout, appBarBinding.appBarLayout,
                     appBarBinding.toolbar, appBarBinding.overlayToolbar,
                     appBarBinding.skTabBar,
+                    appBarBinding.skQuickBar,
                     appBarBinding.breadcrumbLayout,
                     appBarBinding.skGocryptfsButton,
                     appBarBinding.skGridStyleButton, appBarBinding.skStorageBar,

@@ -47,6 +47,13 @@
                 app:popupTheme="?actionBarPopupTheme" />
         </FrameLayout>
 
+        <!-- 白い熊 fork: the quick bar — one-tap share / copy / move targets (SkQuickTargets). -->
+        <me.zhanghai.android.files.skui.SkQuickBar
+            android:id="@+id/skQuickBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <!-- 白い熊 fork: folder-style tab bar between the toolbar and the breadcrumbs. -->
         <me.zhanghai.android.files.filelist.SkFolderTabBar
             android:id="@+id/skTabBar"

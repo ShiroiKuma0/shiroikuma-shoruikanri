@@ -443,6 +443,20 @@ class SkUiActivity : AppActivity() {
             }
         }
 
+            // Quick targets: the quick bar, arranging, the colours of the kinds.
+        section("quick_targets", R.string.sk_quick_title, R.drawable.sk_ic_q_bolt, controls) {
+            addSwitchRow(
+                R.string.sk_ui_quick_bar_shown, SkQuickTargets.isBarShown, rowL1Px,
+                R.string.sk_ui_quick_bar_shown_desc
+            ) { SkQuickTargets.isBarShown = it }
+            addActionRow(
+                getString(R.string.sk_quick_arrange), getString(R.string.sk_ui_quick_arrange_desc),
+                null, rowL1Px, main = true, opens = true,
+                icon = R.drawable.drag_handle_icon_white_24dp, role = SkIconRole.VIEW
+            ) { SkQuickArrange(this, SkQuickPlace.MENU) }
+            addGroupRows(SkThemeGroup.QUICK_TARGETS)
+        }
+
             // APK files: what a tap on an APK / XAPK / APKS / APKM does (SkApkRoute).
         section("apk", R.string.sk_ui_group_apk, R.drawable.sk_ic_shield, base) {
             addValueRow(

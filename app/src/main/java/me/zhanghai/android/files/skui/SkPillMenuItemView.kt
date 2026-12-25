@@ -91,6 +91,15 @@ class SkPillMenuItemView @JvmOverloads constructor(
     }
 
     override fun initialize(itemData: MenuItemImpl, menuType: Int) {
+        // 白い熊 fork: the quick-target block draws its own two columns of pills in place of the
+        // row (SkQuickMenuBlock); every other row hides it again, as rows are recycled.
+        val binding = SkQuickMenuBlock.current
+        if (ready && itemData.itemId == R.id.action_sk_quick_block && binding != null) {
+            super.initialize(itemData, menuType)
+            showQuickBlock(binding)
+            return
+        }
+        hideQuickBlock()
         var icons = true
         if (ready) {
             try {
@@ -254,6 +263,31 @@ class SkPillMenuItemView @JvmOverloads constructor(
     }
 
     private fun dp(value: Int) = Math.round(value * resources.displayMetrics.density)
+
+    private var quickBlock: LinearLayout? = null
+
+    private fun showQuickBlock(binding: SkQuickMenuBlock.Binding) {
+        content?.visibility = View.GONE
+        val block = quickBlock ?: LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            // Taps between the pills must not reach the list, which would pick the row.
+            isClickable = true
+            quickBlock = this
+            this@SkPillMenuItemView.addView(
+                this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            )
+        }
+        block.visibility = View.VISIBLE
+        block.removeAllViews()
+        SkQuickMenuBlock.fill(block, binding)
+    }
+
+    private fun hideQuickBlock() {
+        quickBlock?.visibility = View.GONE
+        if (ready) {
+            content?.visibility = View.VISIBLE
+        }
+    }
 
     private companion object {
         const val RIPPLE_ALPHA = 0.3f

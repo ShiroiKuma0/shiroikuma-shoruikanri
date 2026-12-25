@@ -165,6 +165,8 @@ object SkMenuPills {
             var group: Int? = null
             for (item in builder.visibleItems) {
                 needed += when {
+                    item.itemId == R.id.action_sk_quick_block ->
+                        SkQuickMenuBlock.estimatedHeight(context)
                     isToggle(item) -> TOGGLE_HEIGHT_DP * density
                     isPill(item) -> rowHeight + 2 * PILL_MARGIN_DP * density
                     else -> rowHeight
