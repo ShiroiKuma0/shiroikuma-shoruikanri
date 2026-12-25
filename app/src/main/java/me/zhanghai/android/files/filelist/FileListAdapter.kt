@@ -12,6 +12,7 @@ import android.util.TypedValue
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -51,6 +52,7 @@ import me.zhanghai.android.files.skui.SkQuickMenuBlock
 import me.zhanghai.android.files.skui.SkQuickPlace
 import me.zhanghai.android.files.skui.SkQuickTarget
 import me.zhanghai.android.files.skui.SkQuickTargets
+import me.zhanghai.android.files.skui.SkGridName
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.SkUi
 import me.zhanghai.android.files.skui.applySkSlot
@@ -227,6 +229,12 @@ class FileListAdapter(
             holder.nameText.setSingleLine(false)
             holder.nameText.maxLines = Int.MAX_VALUE
             holder.nameText.ellipsize = null
+        } else {
+            // 白い熊 fork: the name on a line of its own, icon and ⋮ on the image (SkGridName).
+            SkGridName.prepare(
+                holder.iconLayout, holder.menuButton, holder.nameText,
+                holder.thumbnailImage.parent as FrameLayout
+            )
         }
         return holder.apply {
             itemLayout.apply {
@@ -399,13 +407,16 @@ class FileListAdapter(
         val checked = file in selectedFiles
         holder.itemLayout.isChecked = checked
         holder.nameText.apply {
-            if (isSingleLineCompat) {
+            if (isSingleLineCompat && viewType != FileViewType.GRID) {
                 val nameEllipsize = nameEllipsize
                 ellipsize = nameEllipsize
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
         // 白い熊 fork: per-element file list styling from the UI page.
+        if (viewType == FileViewType.GRID) {
+            SkGridName.resetSize(holder.nameText)
+        }
         holder.nameText.applySkSlot(
             if (viewType == FileViewType.GRID) SkThemeSlot.GRID_TEXT else SkThemeSlot.FILE_NAME
         )
@@ -437,6 +448,11 @@ class FileListAdapter(
                     }
                 }
                 (holder.nameText.parent as? ViewGroup)?.let { nameRow ->
+                    SkGridName.place(
+                        holder.nameText, nameRow, listOf(holder.iconLayout, holder.menuButton),
+                        style.isTextOverlay
+                    )
+                    SkGridName.fit(holder.nameText)
                     nameRow.isVisible = style.isTextVisible
                     nameRow.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                         bottomMargin = if (style.isTextOverlay) 0 else paddingVPx
@@ -590,6 +606,9 @@ class FileListAdapter(
             }
         }
         holder.nameText.text = file.name
+        if (viewType == FileViewType.GRID) {
+            SkGridName.fit(holder.nameText)
+        }
         // 白い熊 fork: the description line depends on the listing view.
         holder.descriptionText?.text = getDescriptionText(file, holder.itemView.context)
     }

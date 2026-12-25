@@ -6,4 +6,7 @@
     <item name="action_sk_copy_password" type="id" />
     <!-- 白い熊 fork: the quick-target block at the top of a file's menu (SkQuickMenuBlock). -->
     <item name="action_sk_quick_block" type="id" />
+    <!-- 白い熊 fork: view tags of a grid tile's name (skui/SkGridName). -->
+    <item name="sk_grid_name_default_size" type="id" />
+    <item name="sk_grid_name_size" type="id" />
 </resources>

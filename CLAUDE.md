@@ -94,6 +94,12 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Grid names on their own line** (2026-12-25, built as `1.7.5+040`–`+041`). `skui/SkGridName.kt`:
+  in the grid the type icon and ⋮ move onto the image's bottom corners on dark discs (in
+  overlay mode just above the dark band the name lies on), and the name gets the tile's full
+  width — one line, shrunk to fit down to 70 % of the configured size, then cut in the middle. Wired in
+  `FileListAdapter` (`prepare` at creation, `resetSize` / `place` / `fit` at bind).
+
 - **Quick targets** (2026-12-25, released in `1.7.5+038`). `skui/SkQuickTargets.kt` (model,
   the `sk_quick_targets` preferences: a library of targets plus one id list per place —
   `SkQuickPlace.MENU` / `BAR` — and running them: share to one component, Termux, copy, move
@@ -102,8 +108,9 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   `action_sk_quick_block` at the top of `file_item.xml`, whose row `SkPillMenuItemView` swaps
   for two columns of pills; the binding is set by `FileListAdapter.showPopupMenu`),
   `SkQuickTargetEditor.kt`, `SkQuickArrange.kt`. Kind colours are the roles `QUICK_SEND` /
-  `QUICK_COPY` / `QUICK_MOVE` (blue, accent yellow, `#CC00CC` — 白い熊 cannot tell green from
-  orange; avoid green/orange/red pairs). The bar sits in `file_list_fragment_app_bar_include.xml`
+  `QUICK_COPY` / `QUICK_MOVE` (blue, dim yellow `#8C8C00`, accent yellow since `+040` — send
+  and move are the main two; 白い熊 cannot tell green from orange, so avoid green/orange/red
+  pairs). The bar sits in `file_list_fragment_app_bar_include.xml`
   under the toolbar, bound by `FileListFragment.updateSkQuickBar`. Pills are reordered by dragging
   (`SkPillDrag`: long press lifts, a still long press opens the target's menu), released in
   `1.7.5+038` together with "long press selects" (`FileListAdapter`) and the progress dialog
