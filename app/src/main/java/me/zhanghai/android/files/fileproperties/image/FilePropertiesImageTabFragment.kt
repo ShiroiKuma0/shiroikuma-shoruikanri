@@ -5,6 +5,7 @@
 
 package me.zhanghai.android.files.fileproperties.image
 
+import android.view.View
 import android.content.Intent
 import android.location.Geocoder
 import androidx.lifecycle.lifecycleScope
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.WriteWith
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.skui.SkShots
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.formatLong
@@ -67,6 +69,61 @@ class FilePropertiesImageTabFragment : FilePropertiesTabFragment() {
                     getString(R.string.unknown)
                 }
             )
+            // 白い熊 fork: what a screenshot of 自由作業盤 carries.
+            imageInfo.skShot?.let { shot ->
+                val context = requireContext()
+                fun addShotItem(hintRes: Int, text: String?, onClick: ((View) -> Unit)? = null) {
+                    if (!text.isNullOrBlank()) {
+                        addItemView(hintRes, text, onClick)
+                    }
+                }
+                addShotItem(R.string.sk_shot_app, SkShots.appLabel(context, shot))
+                addShotItem(R.string.sk_shot_title, shot.title)
+                addShotItem(R.string.sk_shot_reading, shot.reading)
+                addShotItem(R.string.sk_shot_author, shot.author)
+                addShotItem(R.string.sk_shot_chapter, shot.chapter)
+                addShotItem(
+                    R.string.sk_shot_link, shot.link,
+                    if (SkShots.canOpen(shot)) { _ -> SkShots.open(context, shot) } else null
+                )
+                addShotItem(R.string.sk_shot_playing, SkShots.playingLine(shot))
+                addShotItem(R.string.sk_shot_album, SkShots.playingAlbum(shot))
+                addShotItem(R.string.sk_shot_category, shot.category)
+                addShotItem(R.string.sk_shot_tags, shot.tags.joinToString(", "))
+                // A tap shows them in full, each with the paragraph it stands in.
+                addShotItem(R.string.sk_shot_highlights, SkShots.quotes(shot).joinToString("\n")) {
+                    SkShots.showHighlights(context, shot)
+                }
+                addShotItem(R.string.sk_shot_lookups, SkShots.lookups(shot).joinToString(" · ")) {
+                    SkShots.showHighlights(context, shot)
+                }
+                // A tap copies the quotations, in their quotation marks.
+                addShotItem(R.string.sk_shot_copy_quote, SkShots.quote(shot)) {
+                    SkShots.copyQuote(context, shot)
+                }
+                addShotItem(R.string.sk_shot_note, shot.note) { SkShots.showNote(context, shot) }
+                addShotItem(R.string.sk_shot_language, shot.language)
+                SkShots.source(shot)?.let { source ->
+                    addShotItem(
+                        R.string.sk_shot_source,
+                        listOfNotNull(source.title, source.text).joinToString("\n")
+                            .ifEmpty { source.link },
+                        if (SkShots.canOpenSource(shot)) {
+                            { _ -> SkShots.openSource(context, shot) }
+                        } else {
+                            null
+                        }
+                    )
+                }
+                // The whole text of a screen is long: its beginning here, all of it on a tap.
+                addShotItem(
+                    R.string.sk_shot_text,
+                    shot.text?.trim()?.let {
+                        if (it.length > SK_TEXT_PREVIEW) it.take(SK_TEXT_PREVIEW) + "…" else it
+                    }
+                ) { SkShots.showText(context, shot) }
+                addShotItem(R.string.sk_shot_codes, shot.codes.joinToString("\n"))
+            }
             val exifInfo = imageInfo.exifInfo
             if (exifInfo != null) {
                 if (exifInfo.dateTimeOriginal != null) {
@@ -192,6 +249,8 @@ class FilePropertiesImageTabFragment : FilePropertiesTabFragment() {
         }
 
     companion object {
+        private const val SK_TEXT_PREVIEW = 300
+
         fun isAvailable(file: FileItem): Boolean = file.mimeType.isImage
     }
 

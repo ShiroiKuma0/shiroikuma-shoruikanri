@@ -47,6 +47,14 @@
                 app:popupTheme="?actionBarPopupTheme" />
         </FrameLayout>
 
+        <!-- 白い熊 fork: the filters of a search, in the house look: the share bar of the
+             kinds, the row of what is on, the fold-under (SkFilterHead, SkSearchFilters). -->
+        <me.zhanghai.android.files.skui.SkFilterHead
+            android:id="@+id/skSearchFilters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <!-- 白い熊 fork: the quick bar — one-tap share / copy / move targets (SkQuickTargets). -->
         <me.zhanghai.android.files.skui.SkQuickBar
             android:id="@+id/skQuickBar"

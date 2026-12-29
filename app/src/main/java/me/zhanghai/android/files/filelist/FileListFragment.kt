@@ -66,6 +66,15 @@ import java8.nio.file.Paths
 import kotlin.math.roundToInt
 import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
+import android.util.TypedValue
+import android.view.Gravity
+import android.widget.FrameLayout
+import me.zhanghai.android.files.skui.SkFilterHead
+import me.zhanghai.android.files.skui.SkFilterModel
+import me.zhanghai.android.files.skui.SkSearchFilters
+import me.zhanghai.android.files.skui.SkTagsDialog
+import me.zhanghai.android.files.skui.SkTagReportDialog
+import me.zhanghai.android.files.skui.applySkPill
 import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.app.clipboardManager
 import me.zhanghai.android.files.compat.checkSelfPermissionCompat
@@ -111,6 +120,7 @@ import me.zhanghai.android.files.skui.SkOpenWithDialog
 import me.zhanghai.android.files.skui.SkSeparatorDecoration
 import me.zhanghai.android.files.skui.SkSeparators
 import me.zhanghai.android.files.skui.SkShareDialog
+import me.zhanghai.android.files.skui.SkShotShare
 import me.zhanghai.android.files.skui.SkAction
 import me.zhanghai.android.files.skui.SkIconRole
 import me.zhanghai.android.files.skui.SkQuickArrange
@@ -264,7 +274,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private lateinit var adapter: FileListAdapter
 
-    private val debouncedSearchRunnable = DebouncedRunnable(Handler(Looper.getMainLooper()), 1000) {
+    // 白い熊 fork: the tree is walked once and filtered in memory (SkSearchSession), so the
+    // search no longer has to wait a whole second after the last key.
+    private val debouncedSearchRunnable = DebouncedRunnable(Handler(Looper.getMainLooper()), 300) {
         if (!isResumed || !viewModel.isSearchViewExpanded) {
             return@DebouncedRunnable
         }
@@ -347,6 +359,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         binding.swipeRefreshLayout.setOnRefreshListener { this.refresh() }
         layoutManager = GridLayoutManager(activity, 1)
+        // 白い熊 fork: the heading of a group of search results takes a whole row.
+        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int =
+                if (adapter.skIsGroupHeading(position)) layoutManager.spanCount else 1
+        }
         binding.recyclerView.layoutManager = layoutManager
         adapter = FileListAdapter(this)
         binding.recyclerView.adapter = adapter
@@ -530,6 +547,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         viewModel.pasteStateLiveData.observe(viewLifecycleOwner) { onPasteStateChanged(it) }
         Settings.FILE_NAME_ELLIPSIZE.observe(viewLifecycleOwner) { onFileNameEllipsizeChanged(it) }
         viewModel.fileListLiveData.observe(viewLifecycleOwner) { onFileListChanged(it) }
+        setUpSkSearchFilters()
+        viewModel.skSearchFacetsLiveData.observe(viewLifecycleOwner) { updateSkSearchChips() }
         Settings.FILE_LIST_SHOW_HIDDEN_FILES.observe(viewLifecycleOwner) {
             onShowHiddenFilesChanged(it)
         }
@@ -675,9 +694,90 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 return false
             }
         })
+        setUpSkRegexPill()
         if (viewModel.isSearchViewExpanded) {
             menuBinding.searchItem.expandActionView()
         }
+    }
+
+    // 白い熊 fork: ".*" beside the search field — a pill that reads the query as one regular
+    // expression. Thick and bold while on, thin while off; never filled.
+    private var skRegexPill: TextView? = null
+
+    private fun setUpSkRegexPill() {
+        // The search field's own context: the toolbar's, which may not be bound yet here.
+        val context = menuBinding.searchItem.actionView?.context ?: requireContext()
+        val density = resources.displayMetrics.density
+        val pill = TextView(context).apply {
+            text = ".*"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            contentDescription = getString(R.string.sk_search_regex)
+            setOnClickListener {
+                viewModel.skSearchRegex = !viewModel.skSearchRegex
+                updateSkRegexPill()
+            }
+        }
+        val holder = FrameLayout(context).apply {
+            setPadding((4 * density).toInt(), 0, (4 * density).toInt(), 0)
+            addView(
+                pill,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                )
+            )
+        }
+        menuBinding.menu.findItem(R.id.action_sk_search_regex).actionView = holder
+        skRegexPill = pill
+        updateSkRegexPill()
+    }
+
+    private fun updateSkRegexPill() {
+        val pill = skRegexPill ?: return
+        val density = resources.displayMetrics.density
+        pill.applySkPill(main = viewModel.skSearchRegex)
+        pill.setPadding(
+            (12 * density).toInt(), (5 * density).toInt(), (12 * density).toInt(),
+            (5 * density).toInt()
+        )
+    }
+
+    // 白い熊 fork: the chips under the search field show what the search found; a tap on
+    // one narrows the result to it.
+    // The filters of a search, in the house look (SkFilterHead): the screen owns what is
+    // on, the head owns the look, the order and the pins.
+    private fun setUpSkSearchFilters() {
+        val head = binding.skSearchFilters
+        head.screen = SkSearchFilters.SCREEN
+        head.listener = object : SkFilterHead.Listener {
+            override fun onClearAll() {
+                viewModel.skClearSearchChips()
+            }
+
+            override fun onState(stateId: String?) {
+                viewModel.skSetSearchKind(stateId)
+            }
+
+            override fun onChip(group: SkFilterModel.Group, chip: SkFilterModel.Chip) {
+                viewModel.skToggleSearchChip(chip.id)
+            }
+        }
+        head.attachScrolling(binding.recyclerView)
+    }
+
+    private fun updateSkSearchChips() {
+        val searchState = viewModel.searchState
+        val head = binding.skSearchFilters
+        if (!searchState.isSearching) {
+            head.isVisible = false
+            return
+        }
+        head.setModel(
+            SkSearchFilters.model(
+                requireContext(), viewModel.skSearchFacetsLiveData.value, searchState.chips
+            )
+        )
+        head.isVisible = true
     }
 
     private fun collapseSearchView() {
@@ -808,6 +908,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             R.id.action_sk_clean_old_versions -> {
                 skCleanOldVersions()
+                true
+            }
+            R.id.action_sk_tag_report -> {
+                SkTagReportDialog.show(requireActivity(), currentPath)
                 true
             }
             R.id.action_sk_show_system_apps -> {
@@ -1077,6 +1181,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             return
         }
         val searchViewExpanded = viewModel.isSearchViewExpanded
+        menuBinding.menu.findItem(R.id.action_sk_search_regex).isVisible = searchViewExpanded
+        updateSkRegexPill()
+        if (!searchViewExpanded && this::binding.isInitialized) {
+            binding.skSearchFilters.isVisible = false
+        }
         menuBinding.viewSortItem.isVisible = !searchViewExpanded
         menuBinding.skViewItem.isVisible = !searchViewExpanded
         if (searchViewExpanded) {
@@ -1156,7 +1265,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         if (!Settings.FILE_LIST_SHOW_HIDDEN_FILES.valueCompat) {
             files = files.filterNot { it.isHidden }
         }
-        adapter.replaceListAndIsSearching(files, viewModel.searchState.isSearching)
+        adapter.replaceListAndIsSearching(
+            files, viewModel.searchState.isSearching, viewModel.currentPath
+        )
     }
 
     // 白い熊 fork: the switch exists only where it means something - in the list of installed
@@ -1505,6 +1616,13 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 shareFiles(viewModel.selectedFiles)
                 true
             }
+            R.id.action_sk_tags -> {
+                SkTagsDialog.show(requireActivity(), viewModel.selectedFiles.toList()) {
+                    viewModel.clearSelectedFiles()
+                    skAfterTagsChanged()
+                }
+                true
+            }
             R.id.action_select_all -> {
                 selectAllFiles()
                 true
@@ -1753,6 +1871,23 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     override fun clearSelectedFiles() {
         viewModel.clearSelectedFiles()
+    }
+
+    // 白い熊 fork: the heading of a group of search results opens its directory.
+    override fun skOpenSearchGroup(directory: Path) {
+        navigateTo(directory)
+    }
+
+    override fun skEditTags(file: FileItem) {
+        SkTagsDialog.show(requireActivity(), listOf(file)) { skAfterTagsChanged() }
+    }
+
+    // A search keeps the names it walked: after a rename it has to walk again. A plain
+    // listing follows the directory by itself.
+    private fun skAfterTagsChanged() {
+        if (view != null && viewModel.searchState.isSearching) {
+            viewModel.reload()
+        }
     }
 
     override fun selectFile(file: FileItem, selected: Boolean) {
@@ -2066,14 +2201,20 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun shareFiles(paths: List<Path>, mimeTypes: List<MimeType>) {
-        val uris = paths.map { it.fileProviderUri }
-        // 白い熊 fork: our own share dialog (pinned candidates, AutoShare command
-        // chooser, one-click Termux script targets) instead of the system sheet.
-        val intent = uris.createSendStreamIntent(mimeTypes)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // Real filesystem paths for Termux script arguments (local files only).
-        val filePaths = paths.mapNotNull { if (it.isLinuxPath) it.toFile().path else null }
-        SkShareDialog(requireActivity(), intent, filePaths)
+        val activity = requireActivity()
+        // 白い熊 fork: a screenshot of 自由作業盤 is shared as a clean copy, without the link
+        // and the text it carries.
+        SkShotShare.prepare(activity, paths, mimeTypes) { cleanPaths, cleanMimeTypes ->
+            val uris = cleanPaths.map { it.fileProviderUri }
+            // 白い熊 fork: our own share dialog (pinned candidates, AutoShare command
+            // chooser, one-click Termux script targets) instead of the system sheet.
+            val intent = uris.createSendStreamIntent(cleanMimeTypes)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Real filesystem paths for Termux script arguments (local files only). A script
+            // of 白い熊's own works on the file itself, not on the clean copy.
+            val filePaths = paths.mapNotNull { if (it.isLinuxPath) it.toFile().path else null }
+            SkShareDialog(activity, intent, filePaths)
+        }
     }
 
     override fun copyPath(file: FileItem) {
@@ -2464,6 +2605,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val overlayToolbar: Toolbar,
         val skTabBar: SkFolderTabBar,
         val skQuickBar: SkQuickBar,
+        val skSearchFilters: SkFilterHead,
         val breadcrumbLayout: BreadcrumbLayout,
         val skGocryptfsButton: ImageButton,
         val skGridStyleButton: ImageButton,
@@ -2498,6 +2640,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     appBarBinding.toolbar, appBarBinding.overlayToolbar,
                     appBarBinding.skTabBar,
                     appBarBinding.skQuickBar,
+                    appBarBinding.skSearchFilters,
                     appBarBinding.breadcrumbLayout,
                     appBarBinding.skGocryptfsButton,
                     appBarBinding.skGridStyleButton, appBarBinding.skStorageBar,

@@ -9,4 +9,11 @@
     <!-- 白い熊 fork: view tags of a grid tile's name (skui/SkGridName). -->
     <item name="sk_grid_name_default_size" type="id" />
     <item name="sk_grid_name_size" type="id" />
+    <!-- 白い熊 fork: the link badge on a thumbnail (skui/SkShotBadge). -->
+    <item name="sk_shot_badge" type="id" />
+    <!-- 白い熊 fork: view tags of the filter head (skui/SkFilterHead): a chip's id, a pin, a
+         group's id. -->
+    <item name="sk_filter_tag_chip" type="id" />
+    <item name="sk_filter_tag_pin" type="id" />
+    <item name="sk_filter_tag_group" type="id" />
 </resources>

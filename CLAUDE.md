@@ -94,6 +94,128 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **The search that knows " -- " tags; "Tags…"; the tag report** (2026-12-29, built as
+  `1.7.5+049`–`+050`; designed by 白い熊 in the 自由作業盤 chat). 白い熊 names files
+  `Title (Author) -- [codes] (year) tags.ext`; everything after the LAST " -- " and before the
+  extension is the tag part. `skui/SkTagNames.kt` is the whole of it in plain Kotlin — the
+  rules of a name (`SkTags`, `SkTagName`, `SkYears`), the tag list (`SkTagList`, an Org file,
+  `- 哲学 :: philosophy`), the query (`SkTagQuery`), counts and the report, the quotation
+  marks (`SkQuotes`) — **check it on the PC** with a small harness, as [[epub-covers]]
+  describes; it is a port of `ShotTags` / `ShotTag` / `ShotTagList` in 自由作業盤's
+  `ShotNaming.kt`, and **the two must read names and the list alike**.
+  - **Query**: `sumo -- [227] 2019 相撲`. Before " -- ": part of the name's part before its
+    " -- ". After it: terms against the tags only — a whole tag or the head of a tag before
+    "_"; all must fit, `-term` must not, `a|b` is either; a code is a whole tag (`[06]` is not
+    `[06][277]`); a year finds every span that holds it (`(2020~2023)`, older
+    `(2020-2023)`); a word goes through the tag list (`sumo` finds `相撲`); " -- " alone finds
+    all that is tagged. No " -- ": the whole name, as before. Case and the marks above Latin
+    letters are ignored, never those of Kana. The pill ".*" beside the field
+    (`action_sk_search_regex`, its view set in `FileListFragment.setUpSkRegexPill`) reads the
+    query as one regular expression; it is off at the start of every search.
+  - **Walk once, filter many** (`filelist/SkSearchSession.kt`): one session per search of
+    one directory, kept by `FileListSwitchMapLiveData`; it walks the tree once through
+    `Path.search("")`, keeps a name and the number of its directory per file (no index file,
+    白い熊: no), and filters in memory on its own thread; `SearchFileListLiveData` only asks
+    it. `SearchState` carries the regex flag and the chips.
+  - **Filters in the house look** (since `+050`, 白い熊: "Build"; in the app bar under the
+    toolbar). `skui/SkFilterHead.kt` is the look itself, for any screen — a Kotlin port of
+    `filterlook/` in 白い熊 応用管理, **keep the two alike**: the share bar (`SkShareBar`),
+    the row (count "187 / 412", what is on as tokens with ✕, the pins while nothing is on,
+    "✕ All" from two on, the fold button with its badge), the fold-under (one line per
+    group, "All" / "Less", "Clear"; stays open until folded), dragging (a chip within its
+    group, up into the row = pinned, a line by its heading; a tick when it starts), held
+    and let go = what it does. The screen owns what is on (`SkFilterModel`,
+    `SkFilterHead.Listener`); the head owns order, pins, open state and the measures
+    (`SkFilterPrefs`, keys `filter.<screen>.…` and `filter_m_…` in the `sk_ui` preferences,
+    so they travel in the export; "Reset filter order" in Maintenance).
+    `skui/SkSearchFilters.kt` builds the search's model: **the kinds are the exclusive
+    states** (share bar, first line; counted before a kind narrows), then codes, years,
+    tags with "Untagged" — what was found, the 80 most used; their order is not 白い熊's to
+    set (`movable = false`), but each can be pinned, and a chip that is on or pinned is
+    always in the model, also with a count of 0. Not there: the count inside the search
+    field (the field is upstream's toolbar `SearchView`; the count stands at the left of
+    the row), 族, "Sort by" (the sort is the directory's, in the menu).
+  - **Results grouped by directory** (`FileListAdapter.skGrouped`): a heading is an item of
+    the list — a `FileItem` of the media type `sk/search-group` lying "in" its directory
+    under a name no file has — with its own view type, a whole row in the grid
+    (`spanSizeLookup`), not selectable; a tap opens the directory.
+  - **"Tags…"** (`skui/SkTagDialogs.kt`, on one file and on a selection): chips of the tag
+    list, chosen first; a broken frame = some of the files have it. Only the tag part is
+    written, in the written order; a file whose tags do not change is not touched; **a name
+    that exists is never overwritten**. A new tag is offered for the list, which is written
+    only on "Add" (`SkTagStore.add`, through a `.part` file). The list's path is
+    `tag_list_path` in the `sk_ui` preferences — chosen in our own file picker (UI page
+    section "search"; 白い熊: a file selector, never a field to type in) or by "Use as tag
+    list" in the menu of an Org file.
+  - **"Tags of this directory"** (⋮, `SkTagReportDialog`): every tag with its count, tags
+    used once, tags the list does not have, names not in NFC.
+  - Roles `SEARCH_*` and `FILTER_*` (group `SEARCH`). The kinds' heading heavy blue, codes
+    accent, years orange, tags light blue; each kind its own colour (`SEARCH_KIND_*`) — no
+    green beside the orange.
+
+- **Screenshots of 自由作業盤: the link and the text they carry** (2026-12-27, built as
+  `1.7.5+042`–`+051`). 自由作業盤 writes each screenshot as a WebP (chunks VP8X, VP8, EXIF, `XMP `) with
+  an XMP packet in the namespace `http://shiroikuma/ns/shot/1.0/`; `sk:version` marks one of
+  ours. A scrollshot longer than WebP's 16383 px stays a JPEG with the same packet in an APP1
+  segment (JPEG since `+043`).
+  `skui/SkShotFormat.kt` is the format in plain Kotlin — `SkShotWebp` (walks the RIFF
+  chunks; `strip` drops EXIF and XMP byte for byte), `SkShotJpeg` (walks the segments; `strip`
+  drops every APP1 and keeps the rest, APP2 included), `SkShotXmp` (pull parser; a property may
+  be an attribute or an element with text or `rdf:li`), `SkShotName` — **check it on the PC**
+  with kxml2 and webpmux-made files, as [[epub-covers]] describes. `skui/SkShots.kt`: `read`
+  (WebP and JPEG by our own walkers, PNG through `ExifInterface.TAG_XMP`), `open` (VIEW with
+  `setPackage(sk:openWith)`; what a picture carries is untrusted text, so
+  **`SkShots.linkUri` is the one gate**: `http`, `https`, `shiroikuma-shosekietsuran` and
+  `geo:` open as they are; `file`, `content`, `javascript`, `intent`, `data`, `android-app`
+  never; any other scheme — an app's own link, `sk:kind` `entry` / `video` / `conversation`,
+  since `+049` — only together with `sk:openWith`, and then to that app alone, with a message
+  when it is not installed), and `SkShotShare.prepare`, through which **every
+  share route goes** (`FileListFragment.shareFiles`, the viewer, quick targets, disk usage): a
+  screenshot of ours leaves as a clean temporary copy in `cacheDir/sk_share/`, named by its
+  stamp alone (白い熊's decision); copy, move and rename keep the data, and Termux scripts get
+  the real file. `viewer/image/SkShotBar.kt` is the viewer's bottom bar (app, title,
+  highlights, pills "Open link" and "Text"), hiding with the toolbar. Since `+047` it is a
+  **pull-up panel** (白い熊: the bars ran into dark pictures, and "more eye-candy"): a 3 dp
+  frame along the top that turns down in 22 dp corners and runs down both sides, a 44 × 4 dp
+  handle 8 dp under it (an ornament), every line with an icon in one column coloured by what
+  the line is (app and title accent, link or place green, words light blue, playing heavy
+  blue since `+051` — 白い熊: no orange beside the green),
+  a 1 dp divider, and pills that stay outlined with a coloured icon; the toolbar got a 3 dp
+  line under it (`skTopRule`). **These measures are shared with 自由作業盤's highlight
+  window — change them in both.** All colours are the roles `SHOT_*` (group `IMAGE_VIEWER`,
+  UI page section "image_viewer");
+  while the bars are hidden a picture with a link keeps one small "Open link" pill in the
+  bottom corner (`skShotLinkHolder`, since `+043` — 白い熊 looked at a picture in full screen
+  and found nothing to tap).
+  **The viewer keeps its own bar state** (`ImageViewerFragment.setChromeVisible`, since
+  `+044`): `SystemUiHelper` only switches the system's bars, and its listener is not used —
+  on 白い熊's phone the toolbar was gone from the moment a picture opened and a tap did nothing,
+  as happens when the system reports "hidden" although the bars were asked for. Never drive
+  our own views from that listener again.
+  `skui/SkShotBadge.kt` (since `+044`): a chain-link badge on the top corner of the thumbnail
+  in list and grid for a picture with a link — read on two background threads, remembered by
+  path + size + modification time in memory, local files only; it only marks.
+  "Open link" in the item menu (`action_sk_open_link`, read as the menu opens, local files
+  only) and rows in the properties dialog's image tab. Since `+045`: a picture of ours
+  **without** a link offers "Open <app>" in the same two places (`SkShots.appToOpen` /
+  `openApp`: the launcher activity of `sk:appPackage`, only when installed, never for this app
+  itself; the badge and the full-screen pill stay for links only); `geo:` joins the allowed
+  schemes; `sk:playing` (one line of JSON) shows as "title — artist, 12:34" in the bar and
+  the properties (`SkShots.playingLine`). Since `+048`: `sk:highlightParagraphs` (an rdf:Seq
+  in step with `sk:highlights`, written by 自由作業盤 from 1.7.3+000, which no longer writes
+  `sk:text`) — the reader keeps the empty entries of a list so that the two stay in step, and
+  the dialog of all highlights shows each paragraph under its passage. "Text" has always
+  shown only where `sk:text` is there. Since `+049` (自由作業盤 1.8.0+000): `sk:note` (a row,
+  a dialog with Copy), `sk:highlightKinds` (`quote` / `lookup`, in step: quotes and looked-up
+  words are shown apart), `sk:bookHighlights` (read, not shown), `sk:from` (JSON; the pill
+  "Open source", through the same gate; a dictionary gives the sentence and the title
+  without a link, which since `+051` stand as a row of their own, with no pill),
+  `sk:language`, `sk:reading`; **"Copy quote"** (panel
+  pill, item menu, properties): the quotes in the marks of their language, then
+  "— title, author" (`SkQuotes.format`). A file another app picks through our picker is
+  handed over as it is, with its data — 白い熊's decision (2026-12-29: "2.4.1."); only "Share"
+  cleans. Do not propose cleaning the picker again.
+
 - **Grid names on their own line** (2026-12-25, built as `1.7.5+040`–`+041`). `skui/SkGridName.kt`:
   in the grid the type icon and ⋮ move onto the image's bottom corners on dark discs (in
   overlay mode just above the dark band the name lies on), and the name gets the tile's full

@@ -19,6 +19,15 @@
         app:actionViewClass="me.zhanghai.android.files.ui.FixQueryChangeSearchView"
         app:showAsAction="always|collapseActionView" />
 
+    <!-- 白い熊 fork: ".*" beside the search field reads the query as one regular expression.
+         Shown only while the field is open; its pill is set in code. -->
+    <item
+        android:id="@+id/action_sk_search_regex"
+        android:orderInCategory="100"
+        android:title="@string/sk_search_regex"
+        android:visible="false"
+        app:showAsAction="always" />
+
     <item
         android:id="@+id/action_view_sort"
         android:icon="@drawable/sort_icon_control_normal_24dp"
@@ -152,6 +161,13 @@
         android:id="@+id/action_sk_disk_usage"
         android:orderInCategory="100"
         android:title="@string/sk_du_title"
+        app:showAsAction="never" />
+
+    <!-- 白い熊 fork: the tags of the names under this directory, counted. -->
+    <item
+        android:id="@+id/action_sk_tag_report"
+        android:orderInCategory="100"
+        android:title="@string/sk_tags_report"
         app:showAsAction="never" />
 
     <!-- 白い熊 fork: older builds of an app whose newer build lies beside them. -->

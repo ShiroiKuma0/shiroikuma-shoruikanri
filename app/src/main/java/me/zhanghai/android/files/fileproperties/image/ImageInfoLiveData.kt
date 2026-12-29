@@ -15,6 +15,7 @@ import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.fileproperties.PathObserverLiveData
 import me.zhanghai.android.files.provider.common.getLastModifiedTime
 import me.zhanghai.android.files.provider.common.newInputStream
+import me.zhanghai.android.files.skui.SkShots
 import me.zhanghai.android.files.util.Failure
 import me.zhanghai.android.files.util.Loading
 import me.zhanghai.android.files.util.Stateful
@@ -120,7 +121,7 @@ class ImageInfoLiveData(
                             e.printStackTrace()
                             null
                         }
-                        ImageInfo(dimensions, exifInfo)
+                        ImageInfo(dimensions, exifInfo, SkShots.read(path))
                     }
                 }
                 Success(imageInfo)

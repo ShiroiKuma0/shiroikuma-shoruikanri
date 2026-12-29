@@ -6,11 +6,14 @@
 package me.zhanghai.android.files.fileproperties.image
 
 import android.util.Size
+import me.zhanghai.android.files.skui.SkShot
 import java.time.Instant
 
 class ImageInfo(
     val dimensions: Size?,
-    val exifInfo: ExifInfo?
+    val exifInfo: ExifInfo?,
+    // 白い熊 fork: what a screenshot of 自由作業盤 carries.
+    val skShot: SkShot? = null
 )
 
 // @see com.android.documentsui.inspector.MediaView

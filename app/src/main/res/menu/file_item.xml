@@ -28,6 +28,21 @@
         android:id="@+id/action_sk_scan_virustotal"
         android:title="@string/sk_file_item_action_scan_virustotal" />
 
+    <!-- 白い熊 fork: a screenshot of 自由作業盤 that carries a link we may open. -->
+    <item
+        android:id="@+id/action_sk_open_link"
+        android:title="@string/sk_shot_open_link" />
+
+    <!-- 白い熊 fork: such a screenshot without a link: the app it was taken in. -->
+    <item
+        android:id="@+id/action_sk_open_app"
+        android:title="@string/sk_shot_open_app_plain" />
+
+    <!-- 白い熊 fork: the highlighted quote of such a screenshot, in quotation marks. -->
+    <item
+        android:id="@+id/action_sk_copy_quote"
+        android:title="@string/sk_shot_copy_quote" />
+
     <item
         android:id="@+id/action_open_in_new_tab"
         android:title="@string/sk_file_item_action_open_in_new_tab" />
@@ -47,6 +62,11 @@
     <item
         android:id="@+id/action_rename"
         android:title="@string/rename" />
+
+    <!-- 白い熊 fork: the tags of the name, after its two hyphens. -->
+    <item
+        android:id="@+id/action_sk_tags"
+        android:title="@string/sk_tags_edit" />
 
     <item
         android:id="@+id/action_extract"
@@ -71,6 +91,11 @@
     <item
         android:id="@+id/action_create_shortcut"
         android:title="@string/file_item_action_create_shortcut" />
+
+    <!-- 白い熊 fork: an Org file as the list of tags (SkTagStore). -->
+    <item
+        android:id="@+id/action_sk_use_tag_list"
+        android:title="@string/sk_tags_use_list" />
 
     <item
         android:id="@+id/action_properties"

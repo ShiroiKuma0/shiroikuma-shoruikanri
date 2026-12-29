@@ -32,17 +32,23 @@ import androidx.viewpager2.widget.ViewPager2
 import dev.chrisbanes.insetter.applySystemWindowInsetsToPadding
 import java8.nio.file.Path
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.WriteWith
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.ImageViewerFragmentBinding
+import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.provider.common.delete
 import me.zhanghai.android.files.provider.common.newInputStream
+import me.zhanghai.android.files.skui.SkShot
+import me.zhanghai.android.files.skui.SkShotShare
+import me.zhanghai.android.files.skui.SkShots
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.applySkChrome
+import me.zhanghai.android.files.skui.skColor
 import me.zhanghai.android.files.ui.DepthPageTransformer
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.ParcelableListParceler
@@ -78,6 +84,13 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
     private var isGridMode = false
     private var isGridModeRestored = false
     private var gridInsets = Insets.NONE
+
+    // 白い熊 fork: the bar for a screenshot of 自由作業盤 (its link, title, highlights, text).
+    private lateinit var shotBar: SkShotBar
+    private var shotJob: Job? = null
+    private var shotPath: Path? = null
+    private val shots = HashMap<Path, SkShot?>()
+    private var isChromeVisible = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,19 +133,26 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         // Our app bar will draw the status bar background.
         activity.window.statusBarColor = Color.TRANSPARENT
         binding.appBarLayout.applySystemWindowInsetsToPadding(left = true, top = true, right = true)
+        binding.skTopRule.setBackgroundColor(skColor(SkThemeSlot.SHOT_TOP_RULE))
+        shotBar = SkShotBar(binding.skShotBar, binding.skShotLink)
+        binding.skShotBar.applySystemWindowInsetsToPadding(
+            left = true, right = true, bottom = true
+        )
+        binding.skShotLinkHolder.applySystemWindowInsetsToPadding(right = true, bottom = true)
+        // 白い熊 fork: the helper only switches the system's bars. Whether our own bars show
+        // is kept here (setChromeVisible), not taken from the helper's listener, which repeats
+        // what the system reports. On 白い熊's phone the toolbar was gone from the moment a
+        // picture opened and a tap changed nothing (seen with 1.7.5+042) — as it must be when
+        // the system reports "hidden" although the bars were asked for: the toolbar fades
+        // out, and a tap then only asks for the bars again.
         systemUiHelper = SystemUiHelper(
             activity, SystemUiHelper.LEVEL_IMMERSIVE, SystemUiHelper.FLAG_IMMERSIVE_STICKY
-        ) { visible: Boolean ->
-            binding.appBarLayout.animate()
-                .alpha(if (visible) 1f else 0f)
-                .translationY(if (visible) 0f else -binding.appBarLayout.bottom.toFloat())
-                .setDuration(mediumAnimTime.toLong())
-                .setInterpolator(FastOutSlowInInterpolator())
-                .start()
-        }
+        ) { }
         // This will set up window flags.
         systemUiHelper.show()
-        adapter = ImageViewerAdapter(viewLifecycleOwner) { systemUiHelper.toggle() }.apply {
+        adapter = ImageViewerAdapter(viewLifecycleOwner) {
+            setChromeVisible(!isChromeVisible)
+        }.apply {
             replace(paths)
         }
         binding.viewPager.apply {
@@ -238,14 +258,95 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         } else {
             null
         }
+        updateShotBar()
+    }
+
+    // 白い熊 fork: the toolbar and the screenshot bar show and hide together, on a tap on the
+    // picture, and the system's bars are asked to follow.
+    private fun setChromeVisible(visible: Boolean) {
+        isChromeVisible = visible
+        if (visible) {
+            systemUiHelper.show()
+        } else {
+            systemUiHelper.hide()
+        }
+        binding.appBarLayout.animate()
+            .alpha(if (visible) 1f else 0f)
+            .translationY(if (visible) 0f else -binding.appBarLayout.bottom.toFloat())
+            .setDuration(mediumAnimTime.toLong())
+            .setInterpolator(FastOutSlowInInterpolator())
+            .start()
+        binding.skShotBar.animate()
+            .alpha(if (visible) 1f else 0f)
+            // All the way out: a bar that only turned clear would still catch the taps.
+            .translationY(if (visible) 0f else binding.root.height.toFloat())
+            .setDuration(mediumAnimTime.toLong())
+            .setInterpolator(FastOutSlowInInterpolator())
+            .start()
+        updateShotViews()
+    }
+
+    // 白い熊 fork: read what the current picture carries, off the main thread, and show the
+    // bar for it. Each picture is read once per visit to the viewer.
+    private fun updateShotBar() {
+        val path = currentPath
+        if (isGridMode) {
+            updateShotViews()
+            return
+        }
+        if (path in shots) {
+            shotJob?.cancel()
+            shotPath = path
+            showShot(shots[path])
+            return
+        }
+        if (path == shotPath && shotJob?.isActive == true) {
+            return
+        }
+        shotJob?.cancel()
+        shotPath = path
+        showShot(null)
+        shotJob = viewLifecycleOwner.lifecycleScope.launch {
+            val shot = withContext(Dispatchers.IO) { SkShots.read(path) }
+            shots[path] = shot
+            if (shotPath == path) {
+                showShot(shot)
+            }
+        }
+    }
+
+    private fun showShot(shot: SkShot?) {
+        shotBar.bind(shot)
+        updateShotViews()
+    }
+
+    // The bar goes with the toolbar; while both are hidden, "Open link" alone stays.
+    private fun updateShotViews() {
+        binding.skShotBar.isVisible = shotBar.hasContent && !isGridMode
+        val showLink = shotBar.canOpen && !isGridMode && !isChromeVisible
+        val holder = binding.skShotLinkHolder
+        if (showLink && !holder.isVisible) {
+            holder.alpha = 0f
+            holder.animate().alpha(1f).setDuration(mediumAnimTime.toLong()).start()
+        }
+        holder.isVisible = showLink
     }
 
     private fun share() {
         val path = currentPath
-        val intent = path.fileProviderUri.createSendImageIntent()
-            .apply { extraPath = path }
-            .withChooser()
-        startActivitySafe(intent)
+        // 白い熊 fork: a screenshot of ours is shared as a clean copy, without what it carries.
+        SkShotShare.prepare(
+            requireActivity(), listOf(path), listOf(MimeType.IMAGE_ANY)
+        ) { cleanPaths, _ ->
+            if (!isAdded) {
+                return@prepare
+            }
+            val cleanPath = cleanPaths.single()
+            val intent = cleanPath.fileProviderUri.createSendImageIntent()
+                .apply { extraPath = cleanPath }
+                .withChooser()
+            startActivitySafe(intent)
+        }
     }
 
     private val currentPath: Path
@@ -300,7 +401,7 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         val position = binding.viewPager.currentItem
         isGridMode = true
         gridBackCallback.isEnabled = true
-        systemUiHelper.show()
+        setChromeVisible(true)
         binding.wall.highlightedIndex = position
         // Start from the screen's shape so the pinch can carry on at once; the real image shape
         // follows as soon as its bounds are read.

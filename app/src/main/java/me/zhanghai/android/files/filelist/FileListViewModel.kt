@@ -47,22 +47,69 @@ class FileListViewModel : ViewModel() {
 
     fun search(query: String) {
         val searchState = _searchStateLiveData.valueCompat
-        if (searchState.isSearching && searchState.query == query) {
+        if (searchState.isSearching && searchState.query == query &&
+            searchState.isRegex == skSearchRegex && searchState.chips == skSearchChips) {
             return
         }
-        _searchStateLiveData.value = SearchState(true, query)
+        _searchStateLiveData.value = SearchState(true, query, skSearchRegex, skSearchChips)
     }
 
     fun stopSearching() {
         val searchState = _searchStateLiveData.valueCompat
-        if (!searchState.isSearching) {
-            return
+        if (searchState.isSearching) {
+            _searchStateLiveData.value = SearchState(false, "")
         }
-        _searchStateLiveData.value = SearchState(false, "")
+        // 白い熊 fork: every new search starts as plain text and without chips.
+        skSearchRegex = false
+        skSearchChips = emptySet()
     }
 
-    private val _fileListLiveData =
-        FileListSwitchMapLiveData(currentPathLiveData, _searchStateLiveData)
+    // 白い熊 fork: whether the query is read as one regular expression, the chips that
+    // narrow what was found, and what the chips have to show (SkSearchSession).
+    var skSearchRegex = false
+        set(value) {
+            if (field == value) {
+                return
+            }
+            field = value
+            skSearchAgain()
+        }
+
+    var skSearchChips: Set<String> = emptySet()
+        private set
+
+    fun skToggleSearchChip(chip: String) {
+        skSearchChips = if (chip in skSearchChips) skSearchChips - chip else skSearchChips + chip
+        skSearchAgain()
+    }
+
+    /** The kinds are exclusive: one of them, or null for all. */
+    fun skSetSearchKind(kind: String?) {
+        skSearchChips = skSearchChips.filterNot { it.startsWith(SkSearchChip.KIND) }.toSet() +
+            listOfNotNull(kind)
+        skSearchAgain()
+    }
+
+    fun skClearSearchChips() {
+        if (skSearchChips.isNotEmpty()) {
+            skSearchChips = emptySet()
+            skSearchAgain()
+        }
+    }
+
+    private fun skSearchAgain() {
+        val searchState = _searchStateLiveData.valueCompat
+        if (searchState.isSearching) {
+            search(searchState.query)
+        }
+    }
+
+    private val _skSearchFacetsLiveData = MutableLiveData<SkSearchFacets?>(null)
+    val skSearchFacetsLiveData: LiveData<SkSearchFacets?> = _skSearchFacetsLiveData
+
+    private val _fileListLiveData = FileListSwitchMapLiveData(
+        currentPathLiveData, _searchStateLiveData, _skSearchFacetsLiveData
+    )
     val fileListLiveData: LiveData<Stateful<List<FileItem>>>
         get() = _fileListLiveData
     val fileListStateful: Stateful<List<FileItem>>
@@ -245,9 +292,14 @@ class FileListViewModel : ViewModel() {
 
     private class FileListSwitchMapLiveData(
         private val pathLiveData: LiveData<Path>,
-        private val searchStateLiveData: LiveData<SearchState>
+        private val searchStateLiveData: LiveData<SearchState>,
+        private val skSearchFacetsLiveData: MutableLiveData<SkSearchFacets?>
     ) : MediatorLiveData<Stateful<List<FileItem>>>(), Closeable {
         private var liveData: CloseableLiveData<Stateful<List<FileItem>>>? = null
+
+        // 白い熊 fork: one session per search of one directory: it walks the tree once and
+        // answers every query and chip from memory.
+        private var skSearchSession: SkSearchSession? = null
 
         init {
             addSource(pathLiveData) { updateSource() }
@@ -262,8 +314,19 @@ class FileListViewModel : ViewModel() {
             val path = pathLiveData.valueCompat
             val searchState = searchStateLiveData.valueCompat
             val liveData = if (searchState.isSearching) {
-                SearchFileListLiveData(path, searchState.query)
+                val session = skSearchSession?.takeIf { it.root == path }
+                    ?: SkSearchSession(path) { skSearchFacetsLiveData.postValue(it) }.also {
+                        skSearchSession?.close()
+                        skSearchSession = it
+                    }
+                SearchFileListLiveData(
+                    session,
+                    SkSearchSpec(searchState.query, searchState.isRegex, searchState.chips)
+                )
             } else {
+                skSearchSession?.close()
+                skSearchSession = null
+                skSearchFacetsLiveData.value = null
                 FileListLiveData(path)
             }
             this.liveData = liveData
@@ -283,6 +346,8 @@ class FileListViewModel : ViewModel() {
                 it.close()
                 this.liveData = null
             }
+            skSearchSession?.close()
+            skSearchSession = null
         }
     }
 }

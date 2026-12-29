@@ -28,6 +28,14 @@ import coil.load
 import java8.nio.file.Path
 import me.zhanghai.android.fastscroll.PopupTextProvider
 import me.zhanghai.android.files.R
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import me.zhanghai.android.files.file.asMimeType
+import me.zhanghai.android.files.skui.SkTagStore
+import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.coil.AppIconPackageName
 import me.zhanghai.android.files.compat.foregroundCompat
 import me.zhanghai.android.files.compat.getDrawableCompat
@@ -41,6 +49,8 @@ import me.zhanghai.android.files.file.formatShort
 import me.zhanghai.android.files.file.iconRes
 import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.file.isApkBundle
+import me.zhanghai.android.files.file.isImage
+import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.skui.SkApkRoute
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.common.PosixFileAttributes
@@ -52,6 +62,8 @@ import me.zhanghai.android.files.skui.SkQuickMenuBlock
 import me.zhanghai.android.files.skui.SkQuickPlace
 import me.zhanghai.android.files.skui.SkQuickTarget
 import me.zhanghai.android.files.skui.SkQuickTargets
+import me.zhanghai.android.files.skui.SkShotBadge
+import me.zhanghai.android.files.skui.SkShots
 import me.zhanghai.android.files.skui.SkGridName
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.SkUi
@@ -160,6 +172,9 @@ class FileListAdapter(
     }
 
     private fun isFileSelectable(file: FileItem): Boolean {
+        if (file.mimeType == SK_GROUP_MIME_TYPE) {
+            return false
+        }
         val pickOptions = pickOptions ?: return true
         return when (pickOptions.mode) {
             PickOptions.Mode.OPEN_FILE, PickOptions.Mode.CREATE_FILE ->
@@ -180,12 +195,131 @@ class FileListAdapter(
         throw UnsupportedOperationException()
     }
 
-    fun replaceListAndIsSearching(list: List<FileItem>, isSearching: Boolean) {
+    fun replaceListAndIsSearching(
+        list: List<FileItem>,
+        isSearching: Boolean,
+        skSearchRoot: Path? = null
+    ) {
         val clear = this.isSearching != isSearching
         this.isSearching = isSearching
-        val sortedList = if (!isSearching) list.sortedWith(sortOptions.createComparator()) else list
+        val sortedList = if (!isSearching) {
+            list.sortedWith(sortOptions.createComparator())
+        } else {
+            skGrouped(list, skSearchRoot)
+        }
         super.replace(sortedList, clear)
         rebuildFilePositionMap()
+    }
+
+    // 白い熊 fork: what a search found is grouped by the directory it lies in, each group
+    // headed by that directory's path from where the search began. A heading is an item of
+    // the list like any other — a FileItem of its own media type, lying "in" its directory
+    // under a name no file has — so that the list's diffing and positions need no second
+    // kind of item; it cannot be selected, and a tap opens the directory.
+    private class SkGroup(val directory: Path, val label: String, val count: Int)
+
+    private val skGroups = HashMap<Path, SkGroup>()
+
+    private fun skGrouped(list: List<FileItem>, root: Path?): List<FileItem> {
+        skGroups.clear()
+        if (root == null || list.isEmpty()) {
+            return list
+        }
+        val comparator = sortOptions.createComparator()
+        val byDirectory = LinkedHashMap<Path, MutableList<FileItem>>()
+        for (file in list) {
+            byDirectory.getOrPut(file.path.parent ?: root) { ArrayList() } += file
+        }
+        val groups = byDirectory.map { (directory, files) ->
+            val label = if (directory == root) {
+                "."
+            } else {
+                try {
+                    root.relativize(directory).toString()
+                } catch (e: Exception) {
+                    directory.toString()
+                }
+            }
+            SkGroup(directory, label, files.size) to files
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first.label })
+        val grouped = ArrayList<FileItem>(list.size + groups.size)
+        for ((group, files) in groups) {
+            val sorted = files.sortedWith(comparator)
+            // The count is part of the item, so that a heading whose group grew is redrawn.
+            val heading = sorted[0].copy(
+                path = group.directory.resolve(SK_GROUP_NAME),
+                symbolicLinkTarget = group.count.toString(), isHidden = false,
+                mimeType = SK_GROUP_MIME_TYPE
+            )
+            skGroups[heading.path] = group
+            grouped += heading
+            grouped += sorted
+        }
+        return grouped
+    }
+
+    /** Whether the item at [position] is the heading of a group of search results. */
+    fun skIsGroupHeading(position: Int): Boolean =
+        position in 0..<itemCount && getItem(position).mimeType == SK_GROUP_MIME_TYPE
+
+    private fun skCreateGroupHeading(parent: ViewGroup): ViewHolder {
+        val holder = ViewHolder(
+            FileItemListBinding.inflate(parent.context.layoutInflater, parent, false)
+        )
+        val density = parent.resources.displayMetrics.density
+        holder.itemLayout.apply {
+            updateLayoutParams<ViewGroup.LayoutParams> {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            minimumHeight = 0
+            setPadding(paddingLeft, (10 * density).toInt(), paddingRight, (4 * density).toInt())
+            background = CheckableItemBackground.create(0f, 0f, context)
+        }
+        (holder.iconLayout as ViewGroup).apply {
+            setPadding(0, 0, 0, 0)
+            updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                width = (24 * density).toInt()
+                height = (24 * density).toInt()
+                marginStart = (16 * density).toInt()
+                marginEnd = (12 * density).toInt()
+            }
+            for (index in 0..<childCount) {
+                getChildAt(index).isVisible = false
+            }
+        }
+        holder.iconImage.isVisible = true
+        holder.iconImage.setImageResource(R.drawable.file_directory_icon)
+        holder.menuButton.isVisible = false
+        holder.descriptionText?.text = null
+        holder.nameText.setSingleLine(false)
+        holder.nameText.maxLines = Int.MAX_VALUE
+        holder.nameText.ellipsize = null
+        holder.nameText.typeface = Typeface.DEFAULT_BOLD
+        return holder
+    }
+
+    private fun skBindGroupHeading(holder: ViewHolder, file: FileItem) {
+        val group = skGroups[file.path]
+        holder.itemLayout.isEnabled = true
+        holder.itemLayout.isChecked = false
+        holder.itemLayout.setOnClickListener {
+            group?.let { listener.skOpenSearchGroup(it.directory) }
+        }
+        holder.itemLayout.setOnLongClickListener(null)
+        holder.iconImage.imageTintList =
+            ColorStateList.valueOf(skColor(SkThemeSlot.SEARCH_GROUP_ICON))
+        val text = SpannableStringBuilder(group?.label.orEmpty())
+        val start = text.length
+        text.append("  ").append(group?.count?.toString().orEmpty())
+        text.setSpan(
+            ForegroundColorSpan(skColor(SkThemeSlot.SEARCH_CHIP_COUNT)), start, text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        text.setSpan(
+            StyleSpan(Typeface.NORMAL), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        holder.nameText.text = text
+        holder.nameText.setTextColor(skColor(SkThemeSlot.SEARCH_GROUP_TEXT))
     }
 
     private fun rebuildFilePositionMap() {
@@ -196,9 +330,17 @@ class FileListAdapter(
         }
     }
 
-    override fun getItemViewType(position: Int): Int = viewType.ordinal
+    override fun getItemViewType(position: Int): Int =
+        if (getItem(position).mimeType == SK_GROUP_MIME_TYPE) {
+            SK_GROUP_VIEW_TYPE
+        } else {
+            viewType.ordinal
+        }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        if (viewType == SK_GROUP_VIEW_TYPE) {
+            return skCreateGroupHeading(parent)
+        }
         val viewType = FileViewType.entries[viewType]
         val inflater = parent.context.layoutInflater
         // 白い熊 fork: the additional listing views reuse the list item layout with
@@ -286,6 +428,35 @@ class FileListAdapter(
         menu.findItem(R.id.action_sk_scan_virustotal).isVisible = !hasPickOptions &&
             SkApkRoute.isPackageFile(file.mimeType) &&
             SkApkRoute.isScannerAvailable(anchor.context)
+        // 白い熊 fork: the link a screenshot of 自由作業盤 carries. Read here, as the menu
+        // opens — local pictures only, so the main thread never waits on a network.
+        val shot = if (!hasPickOptions && file.mimeType.isImage && path.isLinuxPath) {
+            SkShots.read(path)
+        } else {
+            null
+        }
+        val canOpenLink = shot != null && SkShots.canOpen(shot)
+        // Without a link: the app the screenshot was taken in, by its name.
+        val appToOpen = if (shot != null && !canOpenLink) {
+            SkShots.appToOpen(anchor.context, shot)
+        } else {
+            null
+        }
+        menu.findItem(R.id.action_sk_open_link).isVisible = canOpenLink
+        menu.findItem(R.id.action_sk_open_app).apply {
+            isVisible = appToOpen != null
+            if (appToOpen != null) {
+                title = anchor.context.getString(R.string.sk_shot_open_app, appToOpen)
+            }
+        }
+        // 白い熊 fork: the tags after " -- " in the name; the quote a screenshot carries; an
+        // Org file as the tag list.
+        menu.findItem(R.id.action_sk_tags).isVisible = !hasPickOptions && !isReadOnly
+        menu.findItem(R.id.action_sk_copy_quote).isVisible =
+            shot != null && SkShots.quote(shot) != null
+        menu.findItem(R.id.action_sk_use_tag_list).isVisible = !hasPickOptions &&
+            path.isLinuxPath && !file.attributes.isDirectory &&
+            file.name.endsWith(".org", true) && path.toString() != SkTagStore.path
         menu.findItem(R.id.action_open_in_new_tab).isVisible = !hasPickOptions && file.isListable
         menu.findItem(R.id.action_cut).isVisible = !hasPickOptions && !isReadOnly
         menu.findItem(R.id.action_copy).apply {
@@ -337,6 +508,27 @@ class FileListAdapter(
                 }
                 R.id.action_sk_scan_virustotal -> {
                     listener.scanFile(file)
+                    true
+                }
+                R.id.action_sk_open_link -> {
+                    shot?.let { SkShots.open(anchor.context, it) }
+                    true
+                }
+                R.id.action_sk_open_app -> {
+                    shot?.let { SkShots.openApp(anchor.context, it) }
+                    true
+                }
+                R.id.action_sk_tags -> {
+                    listener.skEditTags(file)
+                    true
+                }
+                R.id.action_sk_copy_quote -> {
+                    shot?.let { SkShots.copyQuote(anchor.context, it) }
+                    true
+                }
+                R.id.action_sk_use_tag_list -> {
+                    SkTagStore.path = path.toString()
+                    anchor.context.showToast(R.string.sk_tags_list_set)
                     true
                 }
                 R.id.action_open_in_new_tab -> {
@@ -399,6 +591,10 @@ class FileListAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any>) {
         val file = getItem(position)
+        if (file.mimeType == SK_GROUP_MIME_TYPE) {
+            skBindGroupHeading(holder, file)
+            return
+        }
         val isDirectory = file.attributes.isDirectory
         val isEnabled = isFileSelectable(file) || isDirectory
         holder.itemLayout.isEnabled = isEnabled
@@ -605,6 +801,8 @@ class FileListAdapter(
                 setImageDrawable(null)
             }
         }
+        // 白い熊 fork: a screenshot of 自由作業盤 that carries a link wears a link badge.
+        SkShotBadge.bind(holder.thumbnailImage, file, viewType == FileViewType.GRID)
         holder.nameText.text = file.name
         if (viewType == FileViewType.GRID) {
             SkGridName.fit(holder.nameText)
@@ -656,6 +854,9 @@ class FileListAdapter(
 
     override fun getPopupText(view: View, position: Int): CharSequence {
         val file = getItem(position)
+        if (file.mimeType == SK_GROUP_MIME_TYPE) {
+            return skGroups[file.path]?.label?.take(1).orEmpty()
+        }
         return when (sortOptions.by) {
             FileSortOptions.By.NAME, FileSortOptions.By.NAME_LITERAL ->
                 file.name.take(1).uppercase(Locale.getDefault())
@@ -671,6 +872,11 @@ class FileListAdapter(
 
     companion object {
         private val PAYLOAD_STATE_CHANGED = Any()
+
+        // 白い熊 fork: the heading of a group of search results (skGrouped).
+        private const val SK_GROUP_VIEW_TYPE = 100
+        private const val SK_GROUP_NAME = "\u2063sk-search-group"
+        private val SK_GROUP_MIME_TYPE = "sk/search-group".asMimeType()
 
         private val CALLBACK = object : DiffUtil.ItemCallback<FileItem>() {
             override fun areItemsTheSame(oldItem: FileItem, newItem: FileItem): Boolean =
@@ -749,6 +955,9 @@ class FileListAdapter(
         fun addBookmark(file: FileItem)
         fun createShortcut(file: FileItem)
         fun showPropertiesDialog(file: FileItem)
+        // 白い熊 fork: a heading of the search results was tapped; "Tags…" on one file.
+        fun skOpenSearchGroup(directory: Path)
+        fun skEditTags(file: FileItem)
         // 白い熊 fork: quick targets (SkQuickTargets) from a file's menu.
         fun runQuickTarget(target: SkQuickTarget, file: FileItem)
         fun showQuickTargetMenu(target: SkQuickTarget, place: SkQuickPlace)

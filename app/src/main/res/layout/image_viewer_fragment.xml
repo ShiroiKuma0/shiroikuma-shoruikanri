@@ -39,7 +39,38 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
+            android:layout_marginBottom="3dp"
             android:theme="?actionBarTheme"
             app:popupTheme="?actionBarPopupTheme" />
+
+        <!-- 白い熊 fork: the line that parts the bar from the picture; coloured in code. -->
+        <View
+            android:id="@+id/skTopRule"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom" />
+    </FrameLayout>
+
+    <!-- 白い熊 fork: what a screenshot of 自由作業盤 carries; filled by SkShotBar. -->
+    <FrameLayout
+        android:id="@+id/skShotBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
+
+    <!-- 白い熊 fork: "Open link" stays on the screen while the bars are hidden. -->
+    <FrameLayout
+        android:id="@+id/skShotLinkHolder"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/skShotLink"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp" />
     </FrameLayout>
 </FrameLayout>

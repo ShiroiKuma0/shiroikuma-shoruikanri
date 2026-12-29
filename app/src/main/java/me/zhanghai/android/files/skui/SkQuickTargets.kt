@@ -381,20 +381,23 @@ object SkQuickTargets {
             activity.showToast(R.string.sk_quick_app_missing)
             return false
         }
-        val uris = paths.map { it.fileProviderUri }
-        val intent = uris.createSendStreamIntent(mimeTypes)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .setComponent(component)
-        uris.forEach {
-            try {
-                activity.grantUriPermission(
-                    component.packageName, it, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                // Best effort; the intent's own grant still applies.
+        // A screenshot of 自由作業盤 leaves as a clean copy, without what it carries.
+        SkShotShare.prepare(activity, paths, mimeTypes) { cleanPaths, cleanMimeTypes ->
+            val uris = cleanPaths.map { it.fileProviderUri }
+            val intent = uris.createSendStreamIntent(cleanMimeTypes)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .setComponent(component)
+            uris.forEach {
+                try {
+                    activity.grantUriPermission(
+                        component.packageName, it, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (e: Exception) {
+                    // Best effort; the intent's own grant still applies.
+                }
             }
+            activity.startActivitySafe(intent)
         }
-        activity.startActivitySafe(intent)
         return true
     }
 

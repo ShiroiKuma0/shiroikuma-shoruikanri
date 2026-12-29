@@ -32,6 +32,7 @@ import me.zhanghai.android.files.databinding.SkUiActivityBinding
 import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.filelist.FileListActivity
 import me.zhanghai.android.files.filelist.FileViewType
+import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.settings.SettingsActivity
 import me.zhanghai.android.files.util.createIntent
@@ -84,6 +85,20 @@ class SkUiActivity : AppActivity() {
     private val eximportDirLauncher =
         registerForActivityResult(FileListActivity.OpenDirectoryContract()) { path ->
             path?.let { eximportSheet?.onDirectoryPicked(it) }
+        }
+
+    // The tag list is chosen in our own picker (白い熊: a file selector, not a field to
+    // type in).
+    private val tagListLauncher =
+        registerForActivityResult(FileListActivity.OpenFileContract()) { path ->
+            if (path != null) {
+                if (path.isLinuxPath) {
+                    SkTagStore.path = path.toString()
+                    buildRows()
+                } else {
+                    showToast(R.string.sk_ui_tag_list_not_local)
+                }
+            }
         }
 
     private val eximportFileLauncher =
@@ -457,6 +472,28 @@ class SkUiActivity : AppActivity() {
             addGroupRows(SkThemeGroup.QUICK_TARGETS)
         }
 
+            // Image viewer: the line under its top bar and the panel of a screenshot.
+        section("image_viewer", R.string.sk_ui_group_image_viewer, R.drawable.sk_ic_shot_page, frame) {
+            addGroupRows(SkThemeGroup.IMAGE_VIEWER)
+        }
+
+            // Search: the tag list file, and the colours of chips and group headings.
+        section("search", R.string.sk_ui_group_search, R.drawable.search_icon_control_normal_24dp, controls) {
+            addValueRow(
+                R.string.sk_ui_tag_list, SkTagStore.path.ifEmpty { getString(R.string.sk_ui_tag_list_none) },
+                rowL1Px
+            ) { chooseTagList() }
+            addNote(R.string.sk_ui_tag_list_help, rowL1Px)
+            // The measures of the filters under the search field.
+            for (measure in SkFilterMeasure.entries) {
+                addSliderRow(
+                    measure.labelRes, measure.min, measure.max, SkFilterPrefs.measure(measure),
+                    rowL1Px
+                ) { SkFilterPrefs.setMeasure(measure, it) }
+            }
+            addGroupRows(SkThemeGroup.SEARCH)
+        }
+
             // APK files: what a tap on an APK / XAPK / APKS / APKM does (SkApkRoute).
         section("apk", R.string.sk_ui_group_apk, R.drawable.sk_ic_shield, base) {
             addValueRow(
@@ -476,6 +513,14 @@ class SkUiActivity : AppActivity() {
             ) {
                 SkUi.resetUiSectionOrder()
                 buildRows()
+            }
+            addActionRow(
+                getString(R.string.sk_ui_reset_filter_order),
+                getString(R.string.sk_ui_reset_filter_order_desc), null, rowL1Px, main = false,
+                opens = false, icon = R.drawable.sk_ic_swap, role = SkIconRole.VIEW
+            ) {
+                SkFilterPrefs.resetOrder()
+                showToast(R.string.sk_ui_reset_filter_order_done)
             }
             addActionRow(
                 getString(R.string.sk_ui_reset_all_colors),
@@ -600,6 +645,27 @@ class SkUiActivity : AppActivity() {
             onPickImportFile = { eximportFileLauncher.launch(listOf(MimeType.ANY)) },
             onDismissed = { eximportSheet = null }
         ).also { it.show() }
+    }
+
+    // The tag list: an Org file, also read by 白い熊 自由作業盤 (SkTagStore). Without one the
+    // picker opens at once; with one, the choice is another file or none.
+    private fun chooseTagList() {
+        if (SkTagStore.path.isEmpty()) {
+            tagListLauncher.launch(listOf(MimeType.ANY))
+            return
+        }
+        SkMaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sk_ui_tag_list)
+            .setMessage(SkTagStore.path)
+            .setPositiveButton(R.string.sk_ui_tag_list_choose) { _, _ ->
+                tagListLauncher.launch(listOf(MimeType.ANY))
+            }
+            .setNeutralButton(R.string.sk_ui_tag_list_clear) { _, _ ->
+                SkTagStore.path = ""
+                buildRows()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showStagingDirDialog(valueView: TextView) {

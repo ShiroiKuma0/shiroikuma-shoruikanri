@@ -65,6 +65,13 @@
         android:title="@string/file_list_select_action_extract"
         app:showAsAction="never" />
 
+    <!-- 白い熊 fork: add or remove the tags in the names of the selected. -->
+    <item
+        android:id="@+id/action_sk_tags"
+        android:orderInCategory="100"
+        android:title="@string/sk_tags_edit"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_archive"
         android:icon="@drawable/sk_archive_icon_control_normal_24dp"

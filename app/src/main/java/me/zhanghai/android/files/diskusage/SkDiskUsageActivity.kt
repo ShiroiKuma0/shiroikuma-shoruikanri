@@ -64,6 +64,7 @@ import me.zhanghai.android.files.fileproperties.FilePropertiesDialogFragment
 import me.zhanghai.android.files.skui.SkMaterialAlertDialogBuilder
 import me.zhanghai.android.files.skui.SkPopupMenu
 import me.zhanghai.android.files.skui.SkShareDialog
+import me.zhanghai.android.files.skui.SkShotShare
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.applySkChrome
 import me.zhanghai.android.files.skui.applySkPill
@@ -645,9 +646,13 @@ class SkDiskUsageActivity : AppActivity() {
         }
         val paths = files.map { Paths.get(it.path) }
         val mimeTypes = files.map { MimeType.guessFromPath(it.path) }
-        val intent = paths.map { it.fileProviderUri }.createSendStreamIntent(mimeTypes)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        SkShareDialog(this, intent, files.map { it.path })
+        // A screenshot of 自由作業盤 leaves as a clean copy, without what it carries.
+        SkShotShare.prepare(this, paths, mimeTypes) { cleanPaths, cleanMimeTypes ->
+            val intent = cleanPaths.map { it.fileProviderUri }
+                .createSendStreamIntent(cleanMimeTypes)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            SkShareDialog(this, intent, files.map { it.path })
+        }
     }
 
     private fun confirmDelete(nodes: List<SkDuNode>) {

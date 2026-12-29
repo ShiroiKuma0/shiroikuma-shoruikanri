@@ -38,7 +38,9 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress),
     DISK_USAGE(R.string.sk_ui_group_disk_usage),
     OLD_VERSIONS(R.string.sk_ui_group_old_versions),
-    QUICK_TARGETS(R.string.sk_quick_title)
+    QUICK_TARGETS(R.string.sk_quick_title),
+    IMAGE_VIEWER(R.string.sk_ui_group_image_viewer),
+    SEARCH(R.string.sk_ui_group_search)
 }
 
 enum class SkThemeSlot(
@@ -204,7 +206,85 @@ enum class SkThemeSlot(
     // that the three stay apart also for eyes that merge green and orange.
     QUICK_SEND("sk_quick_send", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_send),
     QUICK_COPY("sk_quick_copy", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_copy),
-    QUICK_MOVE("sk_quick_move", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_move)
+    QUICK_MOVE("sk_quick_move", SkThemeGroup.QUICK_TARGETS, R.string.sk_ui_quick_move),
+
+    // Image viewer: the line under its top bar, and the panel of a screenshot of 自由作業盤
+    // (SkShotBar) — ground, frame, handle, divider, the texts, and one icon colour per kind
+    // of line.
+    SHOT_TOP_RULE("sk_shot_top_rule", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_top_rule),
+    SHOT_GROUND("sk_shot_ground", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_ground),
+    SHOT_FRAME("sk_shot_frame", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_frame),
+    SHOT_HANDLE("sk_shot_handle", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_handle),
+    SHOT_DIVIDER("sk_shot_divider", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_divider),
+    SHOT_TITLE("sk_shot_title", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_title),
+    SHOT_TEXT("sk_shot_text", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_text),
+    SHOT_INFO("sk_shot_info", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_info),
+    SHOT_ICON_APP("sk_shot_icon_app", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_icon_app),
+    SHOT_ICON_LINK("sk_shot_icon_link", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_icon_link),
+    SHOT_ICON_WORDS("sk_shot_icon_words", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_icon_words),
+    SHOT_ICON_PLAYING(
+        "sk_shot_icon_playing", SkThemeGroup.IMAGE_VIEWER, R.string.sk_ui_shot_icon_playing
+    ),
+
+    // Search: the chips under the field (SkSearchChips) — one colour per group, the frame
+    // and text of a chip, its count — and the headings of the grouped results.
+    SEARCH_KINDS("sk_search_kinds", SkThemeGroup.SEARCH, R.string.sk_ui_search_kinds),
+    SEARCH_KIND_PICTURES(
+        "sk_search_kind_pictures", SkThemeGroup.SEARCH, R.string.sk_search_kind_pictures
+    ),
+    SEARCH_KIND_VIDEOS("sk_search_kind_videos", SkThemeGroup.SEARCH, R.string.sk_search_kind_videos),
+    SEARCH_KIND_AUDIO("sk_search_kind_audio", SkThemeGroup.SEARCH, R.string.sk_search_kind_audio),
+    SEARCH_KIND_DOCUMENTS(
+        "sk_search_kind_documents", SkThemeGroup.SEARCH, R.string.sk_search_kind_documents
+    ),
+    SEARCH_KIND_ARCHIVES(
+        "sk_search_kind_archives", SkThemeGroup.SEARCH, R.string.sk_search_kind_archives
+    ),
+    SEARCH_KIND_APPS("sk_search_kind_apps", SkThemeGroup.SEARCH, R.string.sk_search_kind_apps),
+    SEARCH_KIND_DIRECTORIES(
+        "sk_search_kind_directories", SkThemeGroup.SEARCH, R.string.sk_search_kind_directories
+    ),
+    SEARCH_KIND_OTHER("sk_search_kind_other", SkThemeGroup.SEARCH, R.string.sk_search_kind_other),
+    SEARCH_CODES("sk_search_codes", SkThemeGroup.SEARCH, R.string.sk_ui_search_codes),
+    SEARCH_YEARS("sk_search_years", SkThemeGroup.SEARCH, R.string.sk_ui_search_years),
+    SEARCH_TAGS("sk_search_tags", SkThemeGroup.SEARCH, R.string.sk_ui_search_tags),
+    SEARCH_CHIP_TEXT("sk_search_chip_text", SkThemeGroup.SEARCH, R.string.sk_ui_search_chip_text),
+    SEARCH_CHIP_FRAME(
+        "sk_search_chip_frame", SkThemeGroup.SEARCH, R.string.sk_ui_search_chip_frame
+    ),
+    SEARCH_CHIP_COUNT(
+        "sk_search_chip_count", SkThemeGroup.SEARCH, R.string.sk_ui_search_chip_count
+    ),
+    SEARCH_GROUP_TEXT(
+        "sk_search_group_text", SkThemeGroup.SEARCH, R.string.sk_ui_search_group_text
+    ),
+    SEARCH_GROUP_ICON(
+        "sk_search_group_icon", SkThemeGroup.SEARCH, R.string.sk_ui_search_group_icon
+    ),
+
+    // The filter head (SkFilterHead): the count, the fold button and the head's own pills,
+    // the badge, the fold-under, its help line, the mark where a carried chip may land.
+    FILTER_COUNT_FOUND(
+        "sk_filter_count_found", SkThemeGroup.SEARCH, R.string.sk_ui_filter_count_found
+    ),
+    FILTER_COUNT_TOTAL(
+        "sk_filter_count_total", SkThemeGroup.SEARCH, R.string.sk_ui_filter_count_total
+    ),
+    FILTER_BASE("sk_filter_base", SkThemeGroup.SEARCH, R.string.sk_ui_filter_base),
+    FILTER_BADGE_GROUND(
+        "sk_filter_badge_ground", SkThemeGroup.SEARCH, R.string.sk_ui_filter_badge_ground
+    ),
+    FILTER_BADGE_TEXT(
+        "sk_filter_badge_text", SkThemeGroup.SEARCH, R.string.sk_ui_filter_badge_text
+    ),
+    FILTER_PANEL_FRAME(
+        "sk_filter_panel_frame", SkThemeGroup.SEARCH, R.string.sk_ui_filter_panel_frame
+    ),
+    FILTER_PANEL_GROUND(
+        "sk_filter_panel_ground", SkThemeGroup.SEARCH, R.string.sk_ui_filter_panel_ground
+    ),
+    FILTER_HELP("sk_filter_help", SkThemeGroup.SEARCH, R.string.sk_ui_filter_help),
+    FILTER_DROP_MARK("sk_filter_drop_mark", SkThemeGroup.SEARCH, R.string.sk_ui_filter_drop_mark)
 }
 
 private fun Int.withAlphaFraction(fraction: Float): Int =
@@ -413,6 +493,56 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.QUICK_SEND -> 0xFF3399FF.toInt()
     SkThemeSlot.QUICK_COPY -> 0xFF8C8C00.toInt()
     SkThemeSlot.QUICK_MOVE -> skColor(SkThemeSlot.ACCENT)
+
+    // Image viewer. The panel wears the toolbar's ground and texts until it is given its
+    // own; handle and divider are the darker accent (#B3B300 on the default palette). The
+    // icons: app and title the accent, link or place green (connects), the words light
+    // blue, playing orange — the measures shared with 自由作業盤.
+    SkThemeSlot.SHOT_TOP_RULE -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SHOT_GROUND -> skColor(SkThemeSlot.TOOLBAR_BACKGROUND)
+    SkThemeSlot.SHOT_FRAME -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SHOT_HANDLE -> skBlend(0.7f)
+    SkThemeSlot.SHOT_DIVIDER -> skBlend(0.7f)
+    SkThemeSlot.SHOT_TITLE -> skColor(SkThemeSlot.TOOLBAR_TITLE)
+    SkThemeSlot.SHOT_TEXT -> skColor(SkThemeSlot.TEXT)
+    SkThemeSlot.SHOT_INFO -> skColor(SkThemeSlot.TOOLBAR_SUBTITLE)
+    SkThemeSlot.SHOT_ICON_APP -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SHOT_ICON_LINK -> SkUi.PALETTE_ICON_GREEN
+    SkThemeSlot.SHOT_ICON_WORDS -> SkUi.PALETTE_ICON_SKY
+    // Heavy blue, not orange (白い熊, 2026-12-29): orange stood beside the green of the link.
+    SkThemeSlot.SHOT_ICON_PLAYING -> SkUi.PALETTE_ICON_BLUE
+
+    // Search. Kinds heavy blue (the boxes), codes the accent (the base of 白い熊's order),
+    // years orange, tags light blue (words). No green beside the orange.
+    SkThemeSlot.SEARCH_KINDS -> SkUi.PALETTE_ICON_BLUE
+    SkThemeSlot.SEARCH_CODES -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SEARCH_YEARS -> SkUi.PALETTE_ICON_ORANGE
+    SkThemeSlot.SEARCH_TAGS -> SkUi.PALETTE_ICON_SKY
+    SkThemeSlot.SEARCH_CHIP_TEXT -> skColor(SkThemeSlot.TEXT)
+    SkThemeSlot.SEARCH_CHIP_FRAME -> skBlend(0.7f)
+    SkThemeSlot.SEARCH_CHIP_COUNT -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.SEARCH_GROUP_TEXT -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SEARCH_GROUP_ICON -> SkUi.PALETTE_ICON_BLUE
+    // The kinds are the states of the share bar: eight that can be told apart, without
+    // the heading's heavy blue and without a green beside the orange.
+    SkThemeSlot.SEARCH_KIND_PICTURES -> SkUi.PALETTE_ICON_SKY
+    SkThemeSlot.SEARCH_KIND_VIDEOS -> SkUi.PALETTE_ICON_ROSE
+    SkThemeSlot.SEARCH_KIND_AUDIO -> SkUi.PALETTE_ICON_ORANGE
+    SkThemeSlot.SEARCH_KIND_DOCUMENTS -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SEARCH_KIND_ARCHIVES -> 0xFF8C8C00.toInt()
+    SkThemeSlot.SEARCH_KIND_APPS -> SkUi.PALETTE_RED
+    SkThemeSlot.SEARCH_KIND_DIRECTORIES -> 0xFFFFFFFF.toInt()
+    SkThemeSlot.SEARCH_KIND_OTHER -> 0xFF9E9E9E.toInt()
+
+    SkThemeSlot.FILTER_COUNT_FOUND -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.FILTER_COUNT_TOTAL -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.FILTER_BASE -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.FILTER_BADGE_GROUND -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.FILTER_BADGE_TEXT -> skColor(SkThemeSlot.BACKGROUND)
+    SkThemeSlot.FILTER_PANEL_FRAME -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.FILTER_PANEL_GROUND -> skColor(SkThemeSlot.BACKGROUND)
+    SkThemeSlot.FILTER_HELP -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.FILTER_DROP_MARK -> skColor(SkThemeSlot.ACCENT)
 }
 
 fun setSkColor(slot: SkThemeSlot, color: Int) = SkUi.setColorOverride(slot.key, color)
