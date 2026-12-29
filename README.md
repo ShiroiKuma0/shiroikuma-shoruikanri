@@ -12,12 +12,12 @@ A fork of [Material Files](https://github.com/zhanghai/MaterialFiles) with **maj
 in-app **gocryptfs** encrypted volumes (no FUSE, no root), **multi-directory tabs**, a full
 **black/yellow theme system**, **six listing views** with per-directory styling, a **progress box with speed and time left** for
 every extraction, copy, move and pack, an **image viewer that
-pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **clean-old-versions** timeline that clears superseded builds, **one-tap quick targets** to send, copy or move the selection, a **custom open-with chooser**, **full settings export/import** that can be
+pinches out into a zoomable wall of the whole directory**, a **built-in audio mini-player**, a **disk-usage view** that finds what fills the storage, a **clean-old-versions** timeline that clears superseded builds, **one-tap quick targets** to send, copy or move the selection, a **search that reads the tags in file names** with filters to narrow it, **screenshots that open the page they were taken from**, a **custom open-with chooser**, **full settings export/import** that can be
 **backed up with its data onto a clean phone**, and deep **Termux / share** integration.
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+041`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+051`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -45,7 +45,7 @@ A pure-**black** background with pure-**yellow** text, icons and borders, everyw
 dialogs, menus, toasts, the image viewer, and the new-item button together with the framed dialog
 it opens. Every button is an outlined **pill**, every switch an outlined pill with a dot, and every
 menu a column of full-width pills whose **icons are coloured by what the row does** — open green,
-write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **87 colour
+write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **143 colour
 roles**, one for every separate thing on screen (picker with swatches + hex), **fonts** (import your
 own `.ttf`/`.otf`, set family/weight/size), icon size and spacing — with live previews, folding
 sections and a chip index you can drag to reorder the page.
@@ -155,6 +155,27 @@ bottom, not a full-screen takeover. The list stays visible and usable behind it,
 browsing while it plays. Filename, a seek bar, play/pause and the time read-out; it auto-plays,
 survives rotation, and closing it stops playback. A remembered open-with default still wins if you'd
 rather use another player, and the player's colours and fonts are tunable from the UI page.
+
+## 🔎 A search that reads the tags in your file names
+
+Name a file `Title (Author) -- [06][277] (2019) 相撲.pdf` and everything after the last “ -- ” is
+its **tags** — codes, years, words. The search understands them: `sumo -- [277] 2019` looks for
+“sumo” in the name and for the code and the year among the tags; `-term` excludes, `a|b` is
+either, a year finds every span that holds it, and a word goes through your **tag list**, so `sumo`
+finds `相撲`. The tree is **walked once**, so every further keystroke narrows the result at once.
+Results come **grouped by directory**, and a **filter head** under the toolbar narrows them: a
+share bar of the kinds of file, chips for every code, year and tag with their counts, pins you
+drag into the row. **“Tags…”** edits the tags of one file or a whole selection without ever
+overwriting a name, and **“Tags of this directory”** counts them all.
+
+## 🔗 Screenshots that remember where they came from
+
+A screenshot filed by 白い熊 自由作業盤 carries the **link of the page, the app, the title and
+the passages you highlighted**. The image viewer shows them in a **pull-up panel**, with pills to
+**open the link**, copy the **quote** with its source, or read the text; the file list marks such a
+picture with a small **link badge**, and the long-press menu opens the link directly. A link in a
+picture is treated as untrusted text and passes one strict gate. **Sharing hands over a clean
+copy** — no EXIF, no XMP, named by its time stamp alone.
 
 ## ⚡ Quick targets — send, copy or move in one tap
 

@@ -7,6 +7,91 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+051 — 2026-12-29
+
+### 白い熊 書類管理
+
+**Screenshots of 白い熊 自由作業盤: the link and the text they carry**
+
+- **A screenshot knows where it came from.** 自由作業盤 files each screenshot with an XMP packet
+  — the app, the title, the link of the page, the highlighted passages with their paragraphs,
+  a note, what was playing, the place, where a dictionary entry was opened from. 書類管理 reads
+  it from WebP, from JPEG (long scrollshots) and from PNG, with its own readers of the
+  containers.
+- **A pull-up panel in the image viewer.** Along the bottom of the picture: a framed panel with
+  one line per fact, each with an icon in its own colour — app and title, the link or the
+  place, the highlights (quotes and looked-up words apart), the note, what was playing
+  (“title — artist, 12:34”), the sentence and the title a dictionary entry was opened from, the
+  reading 【…】 of a headword — and outlined pills: “Open link”, “Open source”, “Copy quote”,
+  “Text”. A tap on the highlights shows all of them, each paragraph under its passage. The
+  panel hides with the toolbar; in full screen a picture with a link keeps one small “Open
+  link” pill in the corner. The toolbar has a 3 dp line under it.
+- **“Open link” everywhere.** In the long-press menu of the file and in the image tab of the
+  properties, beside the viewer. A picture without a link offers “Open <app>” instead, when
+  that app is installed. A place opens as `geo:` in the map app.
+- **A link badge in the list.** A picture that carries a link wears a small chain-link badge on
+  the corner of its thumbnail, in list and grid; local files only, read in the background.
+- **What a picture carries is untrusted text.** Every link goes through one gate: `http`,
+  `https`, `shiroikuma-shosekietsuran` and `geo:` open as they are; an app’s own link opens
+  only when the picture names the app it belongs to, and only in that app, with a message when
+  it is not installed; `file`, `content`, `javascript`, `intent`, `data` and `android-app`
+  never open.
+- **Sharing hands over a clean copy.** Every share route — the share dialog, the viewer, quick
+  targets, disk usage — sends a screenshot of ours as a temporary copy without EXIF and XMP,
+  named by its date-time stamp alone. Copy, move and rename inside 書類管理 keep the data, a
+  Termux script gets the real file, and so does an app that picks a file through our picker.
+- **“Copy quote”.** The quoted passages in the quotation marks of their language, then
+  “— title, author”; in the panel, the item menu and the properties.
+- **The viewer keeps its own bar state.** On some phones the system reported its bars hidden
+  although they were asked for, and the toolbar was gone from the moment a picture opened; a
+  tap now always toggles toolbar and panel.
+- **Colours.** Roles `SHOT_*` in the section “Image viewer” of the UI page: app and title
+  accent, link and place green, words light blue, playing heavy blue.
+
+**The search that knows “ -- ” tags**
+
+- **Tags in file names.** For names written `Title (Author) -- [codes] (year) tags.ext`,
+  everything after the last “ -- ” and before the extension is the tag part: codes in square
+  brackets, years and spans of years in round ones, words, sub-tags after “_”.
+- **A query with two halves.** `sumo -- [227] 2019 相撲`: before the “ -- ” a part of the name,
+  after it terms that are matched against the tags only — a whole tag or the head of a tag
+  before “_”. All terms must fit, `-term` must not, `a|b` is either. A code is a whole tag
+  (`[06]` does not find `[06][277]`); a year finds every span that holds it
+  (`(2020~2023)`); a word goes through the tag list, so `sumo` finds `相撲`; “ -- ” alone finds
+  everything that is tagged. Without “ -- ” the whole name is searched, as before. Case and the
+  marks above Latin letters are ignored, those of Kana are not.
+- **A “.*” pill beside the search field** reads the query as one regular expression.
+- **Walk once, filter many.** A search walks the directory tree once and keeps the names in
+  memory; every further keystroke and every filter narrows that list at once instead of
+  walking again. There is no index file.
+- **Results grouped by directory.** Each directory that holds a result is a heading — a whole
+  row also in the grid — and a tap on it opens the directory.
+- **Filters under the toolbar, in the house look.** A share bar of the kinds (pictures, videos,
+  audio, documents, archives, apps, directories, other), one segment each, as wide as its
+  share; a row with the count “187 / 412”, what is on as tokens with ✕, pinned filters while
+  nothing is on, “✕ All” from two on, and a fold button with a badge; a fold-under with one
+  line per group — kinds, codes, years, tags with “Untagged” — each chip with its count, in
+  two sizes, with “Clear”. A chip dragged up into the row is pinned; pins and the lines can be
+  dragged into another order; a chip held and let go says what it does. On is a thick frame,
+  bold text and a soft glow, never a fill. A chip that is on or pinned stays in view also with
+  a count of 0.
+- **“Tags…”** on one file or a selection: the tags of the tag list as chips, the chosen ones
+  first, a broken frame where only some of the files have the tag; a new tag can be typed.
+  Only the tag part of a name is rewritten, a file whose tags do not change is not touched,
+  and **a name that exists is never overwritten**. A new tag is offered for the list.
+- **“Tags of this directory”** in the ⋮ menu: every tag with its count, the tags used once, the
+  tags the list does not have, the names not in NFC; with Copy.
+- **The tag list** is an Org file (`- 哲学 :: philosophy`), chosen in our own file picker on
+  the UI page (section “Search and filters”) or by “Use as tag list” in the menu of an Org
+  file.
+- **Colours and measures.** Roles `SEARCH_*` and `FILTER_*` and five measures (chip height,
+  glow, bar heights, badge size) on the UI page; order, pins and the open state travel in the
+  export; “Reset filter order” in Maintenance.
+
+### Upstream Material Files
+
+- Nothing new: still based on `93c33396` (2026-10-15), three commits past `v1.7.5`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+041 — 2026-12-25
 
 ### 白い熊 書類管理
