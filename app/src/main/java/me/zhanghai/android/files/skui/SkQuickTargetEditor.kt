@@ -28,6 +28,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
@@ -53,6 +54,8 @@ class SkQuickTargetEditor(
     private val isNew = existing == null
     private var kind = existing?.kind ?: SkQuickKind.COPY
     private var component: String? = existing?.component
+    private var shareDestination: String? = existing?.destination
+    private var shareDestinationLabel: String? = existing?.destinationLabel
     private var script: String = if (existing?.kind == SkQuickKind.TERMUX) existing.path.orEmpty() else ""
     private var directory: String =
         if (existing?.kind?.isTransfer == true) {
@@ -257,6 +260,7 @@ class SkQuickTargetEditor(
                         opens = true
                     ) { chooseApp() }
                 )
+                addShareDestinationRows()
             }
             SkQuickKind.TERMUX -> {
                 destination.addView(
@@ -296,6 +300,47 @@ class SkQuickTargetEditor(
                 )
             }
         }
+    }
+
+    /** The app's own destinations (SkShareDestination), for an app that has a picker of them. */
+    private fun addShareDestinationRows() {
+        val packageName = component?.let { ComponentName.unflattenFromString(it) }?.packageName
+            ?: return
+        val isSet = shareDestination != null
+        fun add(view: View) = destination.addView(
+            view,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+        )
+        if (SkShareDestination.hasPicker(activity, packageName)) {
+            val value = when {
+                !isSet -> activity.getString(R.string.sk_quick_ask_every_time)
+                else -> shareDestinationLabel
+                    ?: activity.getString(R.string.sk_quick_app_destination_unnamed)
+            }
+            add(
+                pill(
+                    activity.getString(R.string.sk_quick_app_destination_format, value),
+                    R.drawable.computer_icon_white_24dp, SkIconRole.SHARE, opens = true
+                ) { chooseShareDestination(packageName) }
+            )
+        }
+        if (isSet) {
+            add(
+                pill(
+                    activity.getString(R.string.sk_quick_ask_every_time),
+                    R.drawable.close_icon_control_normal_24dp, SkIconRole.VIEW
+                ) { setShareDestination(null, null) }
+            )
+        }
+    }
+
+    private fun setShareDestination(value: String?, label: String?) {
+        shareDestination = value
+        shareDestinationLabel = label
+        rebuildDestination()
+        refreshPreview()
     }
 
     private fun watcher(onChange: (String) -> Unit) = object : TextWatcher {
@@ -462,7 +507,9 @@ class SkQuickTargetEditor(
             SkQuickKind.COPY, SkQuickKind.MOVE -> directory
             SkQuickKind.SHARE -> null
         },
-        background = kind == SkQuickKind.TERMUX && background
+        background = kind == SkQuickKind.TERMUX && background,
+        destination = if (kind == SkQuickKind.SHARE) shareDestination else null,
+        destinationLabel = if (kind == SkQuickKind.SHARE) shareDestinationLabel else null
     )
 
     private fun refreshPreview() {
@@ -530,6 +577,11 @@ class SkQuickTargetEditor(
                         }
                     )
                     setOnClickListener {
+                        // A destination belongs to the app that gave it.
+                        if (component != flat) {
+                            shareDestination = null
+                            shareDestinationLabel = null
+                        }
                         component = flat
                         if (icon == null) icon = SkQuickTargets.ICON_APP
                         chooser.dismiss()
@@ -553,6 +605,26 @@ class SkQuickTargetEditor(
             .setView(ScrollView(activity).apply { addView(list) })
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun chooseShareDestination(packageName: String) {
+        val key = "sk_quick_destination_${System.nanoTime()}"
+        var launcher: ActivityResultLauncher<SkShareDestination.Request>? = null
+        launcher = activity.activityResultRegistry.register(
+            key, SkShareDestination.PickContract()
+        ) { picked ->
+            launcher?.unregister()
+            if (picked != null) {
+                setShareDestination(picked.value, picked.label)
+            }
+        }
+        try {
+            launcher.launch(SkShareDestination.Request(packageName, shareDestination))
+        } catch (e: Exception) {
+            // The app went away, or does not let us in.
+            launcher.unregister()
+            activity.showToast(R.string.sk_quick_app_missing)
+        }
     }
 
     private fun chooseDirectory(edit: EditText) {

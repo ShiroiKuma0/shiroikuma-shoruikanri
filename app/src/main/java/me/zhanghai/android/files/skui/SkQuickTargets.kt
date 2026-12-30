@@ -14,6 +14,10 @@
  * which 白い熊's eyes merge) unless the target sets its
  * own. A small badge on the icon repeats the kind.
  *
+ * A share target can go one step further than the app: when the app offers a picker of its own
+ * destinations (SkShareDestination — 白い熊 魔法絨毯 with its paired devices), the target keeps
+ * the one chosen there and hands it over with the files, so that the app does not ask.
+ *
  * A move can be undone: before the move starts, the job notes which names did not exist in the
  * target directory yet; once it has finished, a snackbar offers to move exactly those back.
  * Anything that was there before (a merged directory, a file kept under a new name) is never
@@ -108,7 +112,11 @@ class SkQuickTarget(
     /** TERMUX: the script; COPY / MOVE: the target directory. */
     val path: String? = null,
     /** TERMUX: run in the background instead of a terminal session. */
-    val background: Boolean = false
+    val background: Boolean = false,
+    /** SHARE: what the app's own picker gave us (SkShareDestination); never read, only handed back. */
+    val destination: String? = null,
+    /** SHARE: how the app calls [destination]; as it was when it was picked. */
+    val destinationLabel: String? = null
 ) {
     val effectiveColor: Int
         get() = color ?: skColor(kind.slot)
@@ -120,8 +128,12 @@ class SkQuickTarget(
         color: Int? = this.color,
         component: String? = this.component,
         path: String? = this.path,
-        background: Boolean = this.background
-    ) = SkQuickTarget(id, kind, name, icon, color, component, path, background)
+        background: Boolean = this.background,
+        destination: String? = this.destination,
+        destinationLabel: String? = this.destinationLabel
+    ) = SkQuickTarget(
+        id, kind, name, icon, color, component, path, background, destination, destinationLabel
+    )
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -132,6 +144,8 @@ class SkQuickTarget(
         if (component != null) put("component", component)
         if (path != null) put("path", path)
         if (background) put("background", true)
+        if (destination != null) put("destination", destination)
+        if (destinationLabel != null) put("destinationLabel", destinationLabel)
     }
 
     companion object {
@@ -146,7 +160,9 @@ class SkQuickTarget(
                 if (json.has("color")) json.optInt("color") else null,
                 json.optString("component").ifEmpty { null },
                 json.optString("path").ifEmpty { null },
-                json.optBoolean("background", false)
+                json.optBoolean("background", false),
+                json.optString("destination").ifEmpty { null },
+                json.optString("destinationLabel").ifEmpty { null }
             )
         }
     }
@@ -320,9 +336,11 @@ object SkQuickTargets {
     /** What a target is labelled with when it has no name of its own. */
     fun defaultName(context: Context, target: SkQuickTarget): String =
         when (target.kind) {
-            SkQuickKind.SHARE -> target.component?.let { flat ->
-                ComponentName.unflattenFromString(flat)?.let { componentLabel(context, it) }
-            }.orEmpty()
+            SkQuickKind.SHARE ->
+                target.destinationLabel?.takeIf { target.destination != null && it.isNotBlank() }
+                    ?: target.component?.let { flat ->
+                        ComponentName.unflattenFromString(flat)?.let { componentLabel(context, it) }
+                    }.orEmpty()
             SkQuickKind.TERMUX -> target.path?.substringAfterLast('/').orEmpty()
             SkQuickKind.COPY -> context.getString(
                 R.string.sk_quick_default_copy_format, lastName(target.path)
@@ -387,6 +405,7 @@ object SkQuickTargets {
             val intent = uris.createSendStreamIntent(cleanMimeTypes)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .setComponent(component)
+            target.destination?.let { intent.putExtra(SkShareDestination.EXTRA_DESTINATION, it) }
             uris.forEach {
                 try {
                     activity.grantUriPermission(

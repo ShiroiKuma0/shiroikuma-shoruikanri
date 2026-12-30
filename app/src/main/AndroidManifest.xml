@@ -59,6 +59,10 @@
         <package android:name="shiroikuma.jiyusagyoban" />
         <!-- 白い熊 fork: the installer at the end of the APK-vetting chain (SkApkRoute). -->
         <package android:name="shiroikuma.universalinstaller" />
+        <!-- 白い熊 fork: apps that let a quick target carry a destination (SkShareDestination). -->
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
     </queries>
 
     <!-- Shizuku requires API 24. -->

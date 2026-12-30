@@ -238,6 +238,12 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   `1.7.5+038` together with "long press selects" (`FileListAdapter`) and the progress dialog
   stepping aside while a job asks (`SkExtractProgress.Session.beginUserQuestion` from
   `FileJobs.kt`'s conflict / error / user-action dialogs).
+  Since `+052` a share target can carry **a destination inside the app**
+  (`skui/SkShareDestination.kt`, a contract with 白い熊 魔法絨毯, open to any sister app): the
+  app's exported picker for `shiroikuma.action.PICK_SHARE_DESTINATION` gives an opaque string
+  and a label, the target keeps both, and the share intent hands the string back in
+  `shiroikuma.extra.SHARE_DESTINATION`. Never read or change that string. The editor's row
+  shows only for an app that has the picker; choosing another app clears the destination.
 
 - **Disk usage** (2026-12-15, built as `1.7.5+028`–`+031`).
   `diskusage/`: `SkStorageBarView` (the used/total bar in the drawer under each local storage

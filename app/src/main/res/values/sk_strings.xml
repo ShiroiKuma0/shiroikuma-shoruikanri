@@ -461,6 +461,9 @@
     <string name="sk_quick_kind_color">Kind colour</string>
     <string name="sk_quick_show_in">Show in</string>
     <string name="sk_quick_choose_app">Choose the app…</string>
+    <string name="sk_quick_app_destination_format">Send to: %1$s</string>
+    <string name="sk_quick_app_destination_unnamed">chosen in the app</string>
+    <string name="sk_quick_ask_every_time">Ask every time</string>
     <string name="sk_quick_choose_directory">Choose the directory…</string>
     <string name="sk_quick_directory_hint">Directory, e.g. /storage/emulated/0/〇</string>
     <string name="sk_quick_default_copy_format">Copy to %1$s</string>

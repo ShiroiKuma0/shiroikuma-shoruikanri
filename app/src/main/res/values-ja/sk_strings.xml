@@ -446,6 +446,9 @@
     <string name="sk_quick_kind_color">種類の色</string>
     <string name="sk_quick_show_in">表示する場所</string>
     <string name="sk_quick_choose_app">アプリを選択…</string>
+    <string name="sk_quick_app_destination_format">送信先: %1$s</string>
+    <string name="sk_quick_app_destination_unnamed">アプリで選択済み</string>
+    <string name="sk_quick_ask_every_time">毎回確認する</string>
     <string name="sk_quick_choose_directory">ディレクトリを選択…</string>
     <string name="sk_quick_directory_hint">ディレクトリ（例: /storage/emulated/0/〇）</string>
     <string name="sk_quick_default_copy_format">%1$s へコピー</string>
