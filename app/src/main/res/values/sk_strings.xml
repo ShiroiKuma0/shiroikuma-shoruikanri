@@ -53,7 +53,7 @@
     <string name="sk_automation_enabled_desc">Let sister apps run this export headlessly, and back this app\u2019s data up and restore it.</string>
     <string name="sk_automation_require_token">Use authorization token?</string>
     <string name="sk_automation_require_token_desc">Off: any sister app may drive the automation. On: a caller must also present the token below. Either way the data door checks the caller\u2019s identity and signature.</string>
-    <string name="sk_automation_token">Automation token (tap to copy)</string>
+    <string name="sk_automation_token">Automation token</string>
     <string name="sk_automation_token_copied">Automation token copied</string>
     <string name="sk_automation_token_regenerate">Regenerate</string>
     <string name="sk_automation_token_regenerate_message">The old token stops working immediately — every pasted copy (自由作業盤\'s 保存復元 settings) has to be updated.</string>
@@ -621,4 +621,47 @@
     <string name="sk_shot_link_refused">This link cannot be opened.</string>
     <string name="sk_shot_link_no_app">No app opens this link.</string>
     <string name="sk_shot_share_failed">A clean copy could not be made, so nothing was shared.</string>
+
+    <!-- 白い熊 fork: the UI page's search, the block about the app, the last roles. -->
+    <string name="sk_file_list_close_other_tabs">Close other tabs</string>
+    <string name="sk_automation_token_copy">Copy</string>
+    <string name="sk_ui_group_progress">Sliders and progress</string>
+    <string name="sk_ui_slider">Slider</string>
+    <string name="sk_ui_slider_track">Slider, the rest of its track</string>
+    <string name="sk_ui_progress_ring">Waiting ring and progress bar</string>
+    <string name="sk_ui_refresh_ground">Ground of the ring when pulled to refresh</string>
+    <string name="sk_ui_scroll_handle">Scroll handle</string>
+    <string name="sk_ui_scroll_track">Track of the scroll handle</string>
+    <string name="sk_ui_field_cursor">Cursor and selection handles</string>
+    <string name="sk_ui_swatch_frame">Ring around a colour swatch</string>
+    <string name="sk_ui_grid_disc">Disc under the icons on a thumbnail</string>
+    <string name="sk_ui_grid_band">Band under the name on a thumbnail</string>
+    <string name="sk_ui_link_badge">Link badge on a thumbnail</string>
+    <string name="sk_ui_link_badge_disc">Disc under the link badge</string>
+    <string name="sk_ui_tab_frame">Tab outline and border line</string>
+    <string name="sk_ui_search_hint">Search this page</string>
+    <string name="sk_ui_search_clear">Clear the search</string>
+    <string name="sk_ui_search_none">Nothing on this page fits.</string>
+    <string name="sk_ui_about">About this app</string>
+    <string name="sk_ui_about_package">Package</string>
+    <string name="sk_ui_about_version">Version</string>
+    <string name="sk_ui_about_code">Version code</string>
+    <string name="sk_ui_about_upstream_version">Upstream version</string>
+    <string name="sk_ui_about_upstream_commit">Upstream commit</string>
+    <string name="sk_ui_about_upstream_commit_value">%1$s of %2$s %3$s UTC</string>
+    <string name="sk_ui_about_build">Build</string>
+    <string name="sk_ui_about_first_installed">First installed</string>
+    <string name="sk_ui_about_updated">This version installed</string>
+    <string name="sk_ui_about_running">Running since</string>
+    <string name="sk_ui_about_running_value">%1$s (%2$d d %3$d h %4$d min)</string>
+    <string name="sk_ui_about_author">Author</string>
+    <string name="sk_ui_about_based_on">Based on</string>
+    <string name="sk_ui_about_based_on_value">Material Files by Hai Zhang</string>
+    <string name="sk_ui_about_licence">Licence</string>
+    <string name="sk_ui_about_source">Source code on GitHub</string>
+    <string name="sk_ui_about_repo_url" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-shoruikanri</string>
+    <plurals name="sk_ui_search_more_format">
+        <item quantity="one">%1$d more item fits. Type another word to narrow the search.</item>
+        <item quantity="other">%1$d more items fit. Type another word to narrow the search.</item>
+    </plurals>
 </resources>

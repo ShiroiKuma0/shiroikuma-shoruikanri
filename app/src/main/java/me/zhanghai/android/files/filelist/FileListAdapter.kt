@@ -111,7 +111,7 @@ class FileListAdapter(
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
 
-    // 白い熊 fork: the resolved grid style for the current folder (set by the fragment).
+    // 白い熊 fork: the resolved grid style for the current directory (set by the fragment).
     var skGridStyle: SkGridEffective? = null
 
     private val selectedFiles = fileItemSetOf()
@@ -619,7 +619,7 @@ class FileListAdapter(
         holder.descriptionText?.applySkSlot(SkThemeSlot.FILE_DESCRIPTION)
         holder.iconImage.imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.FILE_ICONS))
         // 白い熊 fork: grid style — text size, image dimensions and paddings, with
-        // per-folder overrides (see SkGridStyles).
+        // per-directory overrides (see SkGridStyles).
         if (viewType == FileViewType.GRID) {
             skGridStyle?.let { style ->
                 val density = holder.itemView.resources.displayMetrics.density

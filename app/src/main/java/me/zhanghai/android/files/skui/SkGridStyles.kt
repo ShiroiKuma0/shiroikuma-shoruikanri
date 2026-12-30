@@ -2,8 +2,8 @@
  * 白い熊 fork (skui): grid view styling — text size, image width/height,
  * horizontal/vertical padding, the gap between the image and the file name,
  * text-over-image overlay and text visibility. Global defaults live in SkUi;
- * on top of them a folder can carry its own override (keyed by path), so the
- * folder opens with its style in any tab. Unset fields (-1, or 0 for the text
+ * on top of them a directory can carry its own override (keyed by path), so the
+ * directory opens with its style in any tab. Unset fields (-1, or 0 for the text
  * size) inherit.
  */
 
@@ -94,27 +94,27 @@ object SkGridStyles {
 }
 
 fun skEffectiveGridStyle(path: Path?): SkGridEffective {
-    val folder = path?.let { SkGridStyles.get(it) }
-    fun resolve(folderValue: Int?, default: Int): Int =
-        if (folderValue != null && folderValue != SK_GRID_UNSET) folderValue else default
-    fun resolveBoolean(folderValue: Int?, default: Boolean): Boolean =
-        when (folderValue) {
+    val directory = path?.let { SkGridStyles.get(it) }
+    fun resolve(directoryValue: Int?, default: Int): Int =
+        if (directoryValue != null && directoryValue != SK_GRID_UNSET) directoryValue else default
+    fun resolveBoolean(directoryValue: Int?, default: Boolean): Boolean =
+        when (directoryValue) {
             0 -> false
             1 -> true
             else -> default
         }
     return SkGridEffective(
-        if (folder != null && folder.textSizeSp > 0) {
-            folder.textSizeSp
+        if (directory != null && directory.textSizeSp > 0) {
+            directory.textSizeSp
         } else {
             SkUi.getFontSize(SkThemeSlot.GRID_TEXT.key)
         },
-        resolve(folder?.imageWidthDp, SkUi.gridImageWidthDp),
-        resolve(folder?.imageHeightDp, SkUi.gridImageHeightDp),
-        resolve(folder?.paddingHDp, SkUi.gridPaddingHDp),
-        resolve(folder?.paddingVDp, SkUi.gridPaddingVDp),
-        resolve(folder?.textGapDp, SkUi.gridTextGapDp),
-        resolveBoolean(folder?.textOverlay, SkUi.isGridTextOverlay),
-        resolveBoolean(folder?.textVisible, SkUi.isGridTextVisible)
+        resolve(directory?.imageWidthDp, SkUi.gridImageWidthDp),
+        resolve(directory?.imageHeightDp, SkUi.gridImageHeightDp),
+        resolve(directory?.paddingHDp, SkUi.gridPaddingHDp),
+        resolve(directory?.paddingVDp, SkUi.gridPaddingVDp),
+        resolve(directory?.textGapDp, SkUi.gridTextGapDp),
+        resolveBoolean(directory?.textOverlay, SkUi.isGridTextOverlay),
+        resolveBoolean(directory?.textVisible, SkUi.isGridTextVisible)
     )
 }

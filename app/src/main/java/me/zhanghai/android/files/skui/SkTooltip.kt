@@ -2,13 +2,14 @@
  * 白い熊 fork (skui): black/yellow long-press tooltips. The platform tooltip frame
  * (android:tooltipFrameBackground) is a private attribute and can't be themed in
  * XML — in our dark theme the framework draws it as a light box that clashes. So
- * we suppress the framework tooltip on toolbar action buttons and show our own
- * popup instead: solid black with a yellow border (sk_popup_background) and yellow
- * text, matching the popup menus.
+ * we take the framework tooltip off and show our own popup in the toast roles:
+ * on the toolbars of the file list by applyToToolbar, everywhere else by
+ * SkWindowWatch, which hands every view of every window to adopt.
  */
 
 package me.zhanghai.android.files.skui
 
+import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -63,6 +64,47 @@ object SkTooltip {
                     replace(child)
                 }
             }
+        }
+    }
+
+    // Whatever window a view is in: its framework tooltip, or the description of a button that
+    // is only an icon, shown by our popup. A view with a long press of its own keeps that, and
+    // loses the framework tooltip.
+    fun adopt(view: View) {
+        val tooltip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            view.tooltipText?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        val isOurs = view.getTag(R.id.sk_tooltip_text) != null
+        val isGlyphButton = view is ImageView && view.isClickable && !view.isLongClickable
+            && !view.contentDescription.isNullOrBlank()
+        if (tooltip == null && (isOurs || !isGlyphButton)) {
+            return
+        }
+        if (tooltip != null) {
+            TooltipCompat.setTooltipText(view, null)
+            if (!isOurs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && view.hasOnLongClickListeners()) {
+                return
+            }
+        }
+        view.setTag(R.id.sk_tooltip_text, tooltip ?: view.contentDescription)
+        if (isOurs) {
+            return
+        }
+        val fromDescription = tooltip == null
+        view.setOnLongClickListener {
+            val text = if (fromDescription) {
+                it.contentDescription
+            } else {
+                it.getTag(R.id.sk_tooltip_text) as? CharSequence
+            }
+            if (text.isNullOrBlank()) {
+                return@setOnLongClickListener false
+            }
+            show(it, text)
+            true
         }
     }
 

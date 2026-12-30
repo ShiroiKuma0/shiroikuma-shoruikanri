@@ -101,6 +101,13 @@ object SkLanguage {
         return tags
     }
 
+    /** The offered languages, each by its own name and tag: what the page's search knows. */
+    fun optionNames(context: Context): List<String> =
+        listedTags(context).map { tag -> Entry(tag).let { "${it.name} ${it.shownTag}" } }
+
+    /** The tags of the offered languages. */
+    fun offeredTags(context: Context): List<String> = listedTags(context)
+
     /** The name of the language in force, for the row on the UI page. */
     fun currentName(context: Context): String =
         if (tag.isEmpty()) context.getString(R.string.sk_ui_language_system) else Entry(tag).name
@@ -286,7 +293,7 @@ object SkLanguage {
                     isCurrent
                 )
             } else {
-                AppCompatResources.getDrawable(activity, android.R.drawable.list_selector_background)
+                skRowBackground()
             }
             setOnClickListener { onClick() }
         }
@@ -360,9 +367,12 @@ object SkLanguage {
 
 /** The title of a dialog built in code: its icon in the accent, then its words. */
 fun skDialogTitle(context: Context, titleRes: Int, iconRes: Int): TextView =
+    skDialogTitle(context, context.getString(titleRes), iconRes)
+
+fun skDialogTitle(context: Context, title: CharSequence, iconRes: Int): TextView =
     TextView(context).apply {
         val density = resources.displayMetrics.density
-        text = context.getString(titleRes)
+        text = title
         textSize = 20f
         setTextColor(skColor(SkThemeSlot.DIALOG_TITLE))
         gravity = Gravity.CENTER_VERTICAL

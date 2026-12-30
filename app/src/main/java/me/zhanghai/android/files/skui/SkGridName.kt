@@ -29,8 +29,6 @@ object SkGridName {
     private const val MIN_SCALE = 0.7f
     private const val DISC_DP = 40
     private const val DISC_MARGIN_DP = 4
-    private const val DISC_COLOR = 0xCC000000.toInt()
-    private const val BAND_COLOR = 0xAA000000.toInt()
 
     /** Once, when a grid tile is created: rebuild it as described above. */
     fun prepare(iconLayout: View, menuButton: View, nameText: TextView, frame: FrameLayout) {
@@ -41,7 +39,7 @@ object SkGridName {
         for ((view, gravity) in listOf(iconLayout to Gravity.START, menuButton to Gravity.END)) {
             view.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(DISC_COLOR)
+                setColor(skColor(SkThemeSlot.GRID_DISC))
             }
             view.setPadding(dp(8), dp(8), dp(8), dp(8))
             frame.addView(
@@ -83,10 +81,11 @@ object SkGridName {
         nameText.setTag(R.id.sk_grid_name_size, nameText.textSize)
         val rowHeight = nameText.lineHeight + (8 * density).toInt()
         nameRow.layoutParams = nameRow.layoutParams.apply { height = rowHeight }
-        nameRow.setBackgroundColor(if (isOverlay) BAND_COLOR else 0)
+        nameRow.setBackgroundColor(if (isOverlay) skColor(SkThemeSlot.GRID_BAND) else 0)
         val margin = (DISC_MARGIN_DP * density).toInt()
         val bottom = if (isOverlay) rowHeight + margin else margin
         for (disc in discs) {
+            (disc.background as? GradientDrawable)?.setColor(skColor(SkThemeSlot.GRID_DISC))
             val params = disc.layoutParams as? FrameLayout.LayoutParams ?: continue
             if (params.bottomMargin != bottom) {
                 params.bottomMargin = bottom

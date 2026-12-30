@@ -1,10 +1,10 @@
 /*
- * 白い熊 fork (skui): the per-folder style sheet, opened from the button at
+ * 白い熊 fork (skui): the per-directory style sheet, opened from the button at
  * the right of the address line. A bottom sheet with live controls — the list
  * stays visible above it and restyles as you slide. In grid view it edits the
- * folder's grid style; in the other views it edits the folder's separator
- * line for that view. Values are stored as per-folder overrides, so the
- * folder opens with them in any tab; "Reset" reverts to the global defaults
+ * directory's grid style; in the other views it edits the directory's separator
+ * line for that view. Values are stored as per-directory overrides, so the
+ * directory opens with them in any tab; "Reset" reverts to the global defaults
  * from the UI page.
  */
 
@@ -58,7 +58,14 @@ class SkGridStyleSheet(
                 )
                 textSize = 16f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(skColor(SkThemeSlot.ACCENT))
+                setTextColor(skColor(SkThemeSlot.DIALOG_TITLE))
+                applySkRowIcon(
+                    if (viewType == FileViewType.GRID) {
+                        R.drawable.sk_ic_apps
+                    } else {
+                        R.drawable.sk_ic_list
+                    }, skColor(SkThemeSlot.ICON)
+                )
                 setPadding(0, 0, 0, dp(8))
             }
         )
@@ -70,28 +77,29 @@ class SkGridStyleSheet(
         }
 
         dialog.setContentView(holder)
+        SkWindowWatch.watch(dialog.window)
         // Let our bordered background show instead of the sheet's own.
         (holder.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         dialog.show()
     }
 
-    // Non-grid views: the separator line under each file, for this folder + view.
+    // Non-grid views: the separator line under each file, for this directory + view.
     private fun addSeparatorControls(holder: LinearLayout, dialog: BottomSheetDialog) {
         addSlider(
             holder, R.string.sk_ui_separator_thickness, 0, 8,
-            SkSeparators.effectiveFolderThickness(path, viewType)
+            SkSeparators.effectiveDirectoryThickness(path, viewType)
         ) { value ->
-            SkSeparators.setFolderThickness(path, viewType, value)
+            SkSeparators.setDirectoryThickness(path, viewType, value)
             onChanged()
         }
         addColorRow(
             holder, R.string.sk_ui_separator_color,
-            SkSeparators.effectiveFolderColor(path, viewType)
+            SkSeparators.effectiveDirectoryColor(path, viewType)
         ) { color ->
-            SkSeparators.setFolderColor(path, viewType, color)
+            SkSeparators.setDirectoryColor(path, viewType, color)
             onChanged()
         }
-        addResetRow(holder, dialog) { SkSeparators.clearFolder(path, viewType) }
+        addResetRow(holder, dialog) { SkSeparators.clearDirectory(path, viewType) }
     }
 
     private fun addGridControls(holder: LinearLayout, dialog: BottomSheetDialog) {
@@ -156,28 +164,26 @@ class SkGridStyleSheet(
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            background = skRowBackground()
             setPadding(0, dp(6), 0, dp(6))
         }
         row.addView(
             TextView(activity).apply {
                 text = activity.getString(labelRes)
                 textSize = 14f
-                setTextColor(skColor(SkThemeSlot.TEXT))
+                setTextColor(skColor(SkThemeSlot.DIALOG_TEXT))
+                applySkRowIcon(R.drawable.sk_ic_palette, skColor(SkIconRole.VIEW))
                 layoutParams =
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
         )
         val swatch = View(activity).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(color)
-                setStroke(dp(1), skColor(SkThemeSlot.TEXT_TERTIARY))
-            }
+            background = skSwatch(density, color)
             layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
         }
         row.addView(swatch)
         row.setOnClickListener {
-            SkColorPickerDialog(activity, color) { newColor ->
+            SkColorPickerDialog(activity, color, activity.getString(labelRes)) { newColor ->
                 onResult(newColor)
                 (swatch.background as? GradientDrawable)
                     ?.setColor(newColor ?: SkSeparators.DEFAULT_COLOR)
@@ -210,9 +216,13 @@ class SkGridStyleSheet(
             TextView(activity).apply {
                 text = activity.getString(labelRes)
                 textSize = 14f
-                setTextColor(skColor(SkThemeSlot.TEXT))
+                setTextColor(skColor(SkThemeSlot.DIALOG_TEXT))
+                applySkRowIcon(
+                    if (isSp) R.drawable.sk_ic_text else R.drawable.sk_ic_tune,
+                    skColor(SkIconRole.VIEW)
+                )
                 layoutParams =
-                    LinearLayout.LayoutParams(dp(96), LinearLayout.LayoutParams.WRAP_CONTENT)
+                    LinearLayout.LayoutParams(dp(124), LinearLayout.LayoutParams.WRAP_CONTENT)
             }
         )
         val valueView = TextView(activity).apply {
@@ -255,13 +265,15 @@ class SkGridStyleSheet(
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            background = skRowBackground()
             setPadding(0, dp(4), 0, dp(4))
         }
         row.addView(
             TextView(activity).apply {
                 text = activity.getString(labelRes)
                 textSize = 14f
-                setTextColor(skColor(SkThemeSlot.TEXT))
+                setTextColor(skColor(SkThemeSlot.DIALOG_TEXT))
+                applySkRowIcon(R.drawable.sk_ic_toggle, skColor(SkIconRole.VIEW))
                 layoutParams =
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }

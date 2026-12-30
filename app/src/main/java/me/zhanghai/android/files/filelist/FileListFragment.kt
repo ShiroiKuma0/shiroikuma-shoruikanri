@@ -131,6 +131,7 @@ import me.zhanghai.android.files.skui.SkQuickTargetEditor
 import me.zhanghai.android.files.skui.SkQuickTargets
 import me.zhanghai.android.files.skui.showActions
 import me.zhanghai.android.files.skui.SkThemeSlot
+import me.zhanghai.android.files.skui.SkTabBar
 import me.zhanghai.android.files.skui.SkTooltip
 import me.zhanghai.android.files.skui.SkUi
 import me.zhanghai.android.files.skui.SkUiActivity
@@ -246,16 +247,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     // 白い熊 fork: the SkUi.generation our styling was last applied for.
     private var appliedSkUiGeneration = -1L
 
-    // 白い熊 fork: separator lines between files (global + per-folder, per view).
+    // 白い熊 fork: separator lines between files (global + per-directory, per view).
     private val skSeparatorDecoration = SkSeparatorDecoration()
 
-    // 白い熊 fork: the listing view is per-folder, driven by viewModel.viewTypeLiveData
-    // (a per-path MediatorLiveData that recomputes whenever this tab changes folder).
+    // 白い熊 fork: the listing view is per-directory, driven by viewModel.viewTypeLiveData
+    // (a per-path MediatorLiveData that recomputes whenever this tab changes directory).
     // That mediator only computes its value once active (view lifecycle STARTED), and
     // applySkUi()/menu prepare can read it earlier (onActivityCreated during a tab
     // commitNow, or a posted populateOptionsMenu after restore), so fall back to the
     // global default until the live data delivers — onViewTypeChanged() then re-applies
-    // the real per-folder value.
+    // the real per-directory value.
     private val effectiveViewType: FileViewType
         get() = viewModel.viewTypeLiveData.value
             ?: Settings.FILE_LIST_VIEW_TYPE.valueCompat
@@ -373,7 +374,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.recyclerView.setOnApplyWindowInsetsListener(
             ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
         )
-        // 白い熊 fork: horizontal swipes in the folder body switch to the adjacent tab,
+        // 白い熊 fork: horizontal swipes in the directory body switch to the adjacent tab,
         // wrapping around at both ends.
         binding.recyclerView.addOnItemTouchListener(object :
             RecyclerView.SimpleOnItemTouchListener() {
@@ -605,7 +606,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateSkTabStrip()
     }
 
-    // 白い熊 fork: (re)bind the folder-style tab bar between the toolbar and breadcrumbs.
+    // 白い熊 fork: (re)bind the tab bar (the open directories) between the toolbar and breadcrumbs.
     fun updateSkTabStrip() {
         if (!this::binding.isInitialized) {
             return
@@ -620,7 +621,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 onClose = { activity.closeTabById(it) },
                 onNew = { activity.openCurrentPathInNewTab() },
                 onReorder = { id, toIndex -> activity.moveTabById(id, toIndex) },
-                onFavorite = { activity.addTabToFavorites(it) }
+                onMenu = { id, anchor -> activity.showTabMenu(id, anchor) }
             )
         }
     }
@@ -981,7 +982,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateSkShowSystemAppsMenuItem()
         updateOverlayToolbar()
         updateBottomToolbar()
-        // 白い熊 fork: the new folder may carry its own grid/separator style.
+        // 白い熊 fork: the new directory may carry its own grid/separator style.
         refreshSkGridStyle()
         updateSkStorageBar()
         if (effectiveViewType == FileViewType.GRID) {
@@ -1100,8 +1101,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         applyEffectiveViewType()
     }
 
-    // 白い熊 fork: remember the chosen view for the current folder only. The write goes
-    // to this path's per-folder setting (FileViewTypeLiveData.putValue), which feeds back
+    // 白い熊 fork: remember the chosen view for the current directory only. The write goes
+    // to this path's per-directory setting (FileViewTypeLiveData.putValue), which feeds back
     // through viewModel.viewTypeLiveData → onViewTypeChanged(); applyEffectiveViewType()
     // here makes the change immediate even when that value is unchanged.
     private fun setViewType(viewType: FileViewType) {
@@ -1116,8 +1117,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateViewSortMenuItems()
     }
 
-    // 白い熊 fork: resolve the current folder's grid style (global defaults +
-    // per-folder override) for the adapter and the span count, plus the
+    // 白い熊 fork: resolve the current directory's grid style (global defaults +
+    // per-directory override) for the adapter and the span count, plus the
     // separator decoration for the current view.
     private fun refreshSkGridStyle() {
         val path = if (viewModel.hasTrail) viewModel.currentPath else null
@@ -1952,7 +1953,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         openFileWithIntent(file, false)
     }
 
-    // 白い熊 fork: show images in our own viewer (swipe through the folder, pinch in for the
+    // 白い熊 fork: show images in our own viewer (swipe through the directory, pinch in for the
     // grid) instead of whatever the system resolves image/* to, unless a different default was
     // set through our open-with dialog.
     private fun openImage(file: FileItem) {
@@ -2603,7 +2604,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val appBarLayout: CoordinatorAppBarLayout,
         val toolbar: Toolbar,
         val overlayToolbar: Toolbar,
-        val skTabBar: SkFolderTabBar,
+        val skTabBar: SkTabBar,
         val skQuickBar: SkQuickBar,
         val skSearchFilters: SkFilterHead,
         val breadcrumbLayout: BreadcrumbLayout,

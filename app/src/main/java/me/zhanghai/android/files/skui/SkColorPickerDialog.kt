@@ -7,7 +7,6 @@
 package me.zhanghai.android.files.skui
 
 import android.app.Activity
-import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.widget.EditText
 import android.widget.GridLayout
@@ -29,6 +28,7 @@ private val SWATCH_COLORS =
 class SkColorPickerDialog(
     private val activity: Activity,
     initialColor: Int,
+    title: CharSequence,
     private val onResult: (color: Int?) -> Unit // null = revert to default
 ) {
     init {
@@ -46,11 +46,7 @@ class SkColorPickerDialog(
         val grid = GridLayout(activity).apply { columnCount = 6 }
         SWATCH_COLORS.forEach { color ->
             val swatch = android.view.View(activity).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(color)
-                    setStroke((1 * density).toInt(), 0x66888888)
-                }
+                background = skSwatch(density, color)
                 layoutParams = GridLayout.LayoutParams().apply {
                     width = swatchSize
                     height = swatchSize
@@ -69,6 +65,7 @@ class SkColorPickerDialog(
         }
 
         SkMaterialAlertDialogBuilder(activity)
+            .setCustomTitle(skDialogTitle(activity, title, R.drawable.sk_ic_palette))
             .setView(ScrollView(activity).apply { addView(holder) })
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 parseColor(hexEdit.text.toString())?.let { onResult(it) }

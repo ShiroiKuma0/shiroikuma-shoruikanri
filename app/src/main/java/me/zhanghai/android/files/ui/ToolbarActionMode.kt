@@ -14,6 +14,7 @@ import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
 import me.zhanghai.android.files.skui.SkTooltip
+import me.zhanghai.android.files.skui.applySkDestructiveIcons
 
 abstract class ToolbarActionMode(
     private val bar: ViewGroup,
@@ -87,6 +88,8 @@ abstract class ToolbarActionMode(
             toolbar.inflateMenu(menuRes)
             // 白い熊 fork: re-skin the action buttons' long-press tooltips (black/yellow).
             SkTooltip.applyToToolbar(toolbar)
+            // 白い熊 fork: what deletes is red.
+            toolbar.menu.applySkDestructiveIcons()
         }
     }
 

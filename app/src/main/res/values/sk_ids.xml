@@ -6,6 +6,15 @@
     <item name="action_sk_copy_password" type="id" />
     <!-- 白い熊 fork: the quick-target block at the top of a file's menu (SkQuickMenuBlock). -->
     <item name="action_sk_quick_block" type="id" />
+    <!-- 白い熊 fork: the menu of a tab that is held and let go (FileListActivity.showTabMenu). -->
+    <item name="action_sk_tab_bookmark" type="id" />
+    <item name="action_sk_tab_new" type="id" />
+    <item name="action_sk_tab_close" type="id" />
+    <item name="action_sk_tab_close_others" type="id" />
+    <!-- 白い熊 fork: view tags of the window watch (skui/SkWindowWatch): the hint a long press
+         shows, and "this view has its colours". -->
+    <item name="sk_tooltip_text" type="id" />
+    <item name="sk_watched" type="id" />
     <!-- 白い熊 fork: view tags of a grid tile's name (skui/SkGridName). -->
     <item name="sk_grid_name_default_size" type="id" />
     <item name="sk_grid_name_size" type="id" />

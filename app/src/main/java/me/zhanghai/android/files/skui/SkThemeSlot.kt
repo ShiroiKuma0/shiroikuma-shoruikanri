@@ -26,6 +26,7 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     LISTS(R.string.sk_ui_group_lists),
     FIELDS(R.string.sk_ui_group_fields),
     BARS(R.string.sk_ui_group_bars),
+    PROGRESS(R.string.sk_ui_group_progress),
     TOASTS(R.string.sk_ui_group_toasts),
     TOOLBAR(R.string.sk_ui_group_toolbar),
     BREADCRUMBS(R.string.sk_ui_group_breadcrumbs),
@@ -118,10 +119,24 @@ enum class SkThemeSlot(
     LIST_PRESSED("sk_list_pressed", SkThemeGroup.LISTS, R.string.sk_ui_list_pressed),
     LIST_SELECTED("sk_list_selected", SkThemeGroup.LISTS, R.string.sk_ui_list_selected),
     LIST_SELECTED_TEXT("sk_list_selected_text", SkThemeGroup.LISTS, R.string.sk_ui_list_selected_text),
+    // The ring around a colour swatch: on the UI page, in the colour picker, in the sheets.
+    SWATCH_FRAME("sk_swatch_frame", SkThemeGroup.LISTS, R.string.sk_ui_swatch_frame),
 
     // Text fields
     FIELD_TEXT("sk_field_text", SkThemeGroup.FIELDS, R.string.sk_ui_field_text),
     FIELD_FRAME("sk_field_frame", SkThemeGroup.FIELDS, R.string.sk_ui_field_frame),
+    // The cursor and the handles of a selection (Android 10 and later; before it they follow
+    // ICON_ACTIVE).
+    FIELD_CURSOR("sk_field_cursor", SkThemeGroup.FIELDS, R.string.sk_ui_field_cursor),
+
+    // Sliders, waiting rings and bars, the handle of a long list (SkWindowWatch, ThemedFastScroller,
+    // ThemedSwipeRefreshLayout)
+    SLIDER("sk_slider", SkThemeGroup.PROGRESS, R.string.sk_ui_slider),
+    SLIDER_TRACK("sk_slider_track", SkThemeGroup.PROGRESS, R.string.sk_ui_slider_track),
+    PROGRESS_RING("sk_progress_ring", SkThemeGroup.PROGRESS, R.string.sk_ui_progress_ring),
+    REFRESH_GROUND("sk_refresh_ground", SkThemeGroup.PROGRESS, R.string.sk_ui_refresh_ground),
+    SCROLL_HANDLE("sk_scroll_handle", SkThemeGroup.PROGRESS, R.string.sk_ui_scroll_handle),
+    SCROLL_TRACK("sk_scroll_track", SkThemeGroup.PROGRESS, R.string.sk_ui_scroll_track),
 
     // System bars
     STATUS_BAR("sk_status_bar", SkThemeGroup.BARS, R.string.sk_ui_status_bar),
@@ -152,16 +167,23 @@ enum class SkThemeSlot(
     // The small mark on a file's icon: a link, a broken link, an encrypted file.
     FILE_BADGE("sk_file_badge", SkThemeGroup.FILE_LIST, R.string.sk_ui_file_badge),
     GRID_OUTLINE("sk_grid_outline", SkThemeGroup.FILE_LIST, R.string.sk_ui_grid_outline),
+    // What lies on the picture of a grid tile, see-through by default: the discs under the type
+    // icon and ⋮, the band under the name, and the disc of the link badge.
+    GRID_DISC("sk_grid_disc", SkThemeGroup.FILE_LIST, R.string.sk_ui_grid_disc),
+    GRID_BAND("sk_grid_band", SkThemeGroup.FILE_LIST, R.string.sk_ui_grid_band),
+    LINK_BADGE_DISC("sk_link_badge_disc", SkThemeGroup.FILE_LIST, R.string.sk_ui_link_badge_disc),
+    LINK_BADGE("sk_link_badge", SkThemeGroup.FILE_LIST, R.string.sk_ui_link_badge),
 
     // Navigation drawer
     DRAWER_BACKGROUND("sk_drawer_background", SkThemeGroup.DRAWER, R.string.sk_ui_drawer_background),
     DRAWER_ITEM("sk_drawer_item", SkThemeGroup.DRAWER, R.string.sk_ui_drawer_item, hasFont = true),
     DRAWER_ICONS("sk_drawer_icons", SkThemeGroup.DRAWER, R.string.sk_ui_drawer_icons),
 
-    // Tab bar
+    // Tabs — the house tab bar (SkTabBar): directories, the properties dialog, disk usage
     TAB_BACKGROUND("sk_tab_background", SkThemeGroup.TABS, R.string.sk_ui_tab_background),
     TAB_SELECTED("sk_tab_selected", SkThemeGroup.TABS, R.string.sk_ui_tab_selected, hasFont = true),
     TAB_UNSELECTED("sk_tab_unselected", SkThemeGroup.TABS, R.string.sk_ui_tab_unselected),
+    TAB_FRAME("sk_tab_frame", SkThemeGroup.TABS, R.string.sk_ui_tab_frame),
     TAB_BUTTONS("sk_tab_buttons", SkThemeGroup.TABS, R.string.sk_ui_tab_buttons),
 
     // Bottom bar (paste / pick bar)
@@ -169,7 +191,7 @@ enum class SkThemeSlot(
     BOTTOM_BAR_TEXT("sk_bottom_bar_text", SkThemeGroup.BOTTOM_BAR, R.string.sk_ui_bottom_bar_text, hasFont = true),
     BOTTOM_BAR_ICONS("sk_bottom_bar_icons", SkThemeGroup.BOTTOM_BAR, R.string.sk_ui_bottom_bar_icons),
 
-    // Speed dial (new file/folder button)
+    // Speed dial (new file/directory button)
     FAB_BACKGROUND("sk_fab_background", SkThemeGroup.SPEED_DIAL, R.string.sk_ui_fab_background),
     FAB_ICON("sk_fab_icon", SkThemeGroup.SPEED_DIAL, R.string.sk_ui_fab_icon),
 
@@ -397,10 +419,20 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.LIST_PRESSED -> skColor(SkThemeSlot.ACCENT).withAlphaFraction(0.3f)
     SkThemeSlot.LIST_SELECTED -> skBlend(0.25f)
     SkThemeSlot.LIST_SELECTED_TEXT -> skColor(SkThemeSlot.TEXT)
+    SkThemeSlot.SWATCH_FRAME -> skColor(SkThemeSlot.TEXT_TERTIARY)
 
     // Text fields
     SkThemeSlot.FIELD_TEXT -> skColor(SkThemeSlot.TEXT)
     SkThemeSlot.FIELD_FRAME -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.FIELD_CURSOR -> skColor(SkThemeSlot.ICON_ACTIVE)
+
+    // Sliders and progress
+    SkThemeSlot.SLIDER -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SLIDER_TRACK -> skBlend(0.55f)
+    SkThemeSlot.PROGRESS_RING -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.REFRESH_GROUND -> skColor(SkThemeSlot.BACKGROUND)
+    SkThemeSlot.SCROLL_HANDLE -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SCROLL_TRACK -> skColor(SkThemeSlot.ACCENT).withAlphaFraction(0.2f)
 
     // System bars
     SkThemeSlot.STATUS_BAR -> skColor(SkThemeSlot.TOOLBAR_BACKGROUND)
@@ -430,6 +462,10 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.GRID_TEXT -> skColor(SkThemeSlot.TEXT)
     SkThemeSlot.FILE_BADGE -> skColor(SkThemeSlot.FILE_ICONS)
     SkThemeSlot.GRID_OUTLINE -> skColor(SkThemeSlot.LIST_DIVIDER)
+    SkThemeSlot.GRID_DISC -> skColor(SkThemeSlot.BACKGROUND).withAlphaFraction(0.8f)
+    SkThemeSlot.GRID_BAND -> skColor(SkThemeSlot.BACKGROUND).withAlphaFraction(0.667f)
+    SkThemeSlot.LINK_BADGE_DISC -> skColor(SkThemeSlot.BACKGROUND).withAlphaFraction(0.8f)
+    SkThemeSlot.LINK_BADGE -> skColor(SkThemeSlot.FILE_BADGE)
 
     // Navigation drawer
     SkThemeSlot.DRAWER_BACKGROUND -> skColor(SkThemeSlot.BACKGROUND)
@@ -440,6 +476,7 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.TAB_BACKGROUND -> skColor(SkThemeSlot.BACKGROUND)
     SkThemeSlot.TAB_SELECTED -> skColor(SkThemeSlot.ACCENT)
     SkThemeSlot.TAB_UNSELECTED -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.TAB_FRAME -> skColor(SkThemeSlot.TAB_SELECTED)
     SkThemeSlot.TAB_BUTTONS -> skColor(SkThemeSlot.ACCENT)
 
     // Bottom bar
@@ -476,13 +513,14 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.DISK_LOW -> SkUi.PALETTE_RED
     SkThemeSlot.DISK_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
 
-    // Clean old versions: red goes, green stays; the parts of a version each in their colour.
+    // Clean old versions: red goes, green stays; the parts of a version each in their colour
+    // (no magenta and no pale blue or green: 白い熊's colour rules of 2026-11-23).
     SkThemeSlot.OLD_GOES -> skColor(SkThemeSlot.DANGER)
-    SkThemeSlot.OLD_STAYS -> 0xFF3DDC84.toInt()
-    SkThemeSlot.OLD_VERSION -> 0xFFFFFFFF.toInt()
-    SkThemeSlot.OLD_DATE -> 0xFF7DD3FC.toInt()
-    SkThemeSlot.OLD_HASH -> 0xFF9E9E9E.toInt()
-    SkThemeSlot.OLD_BUILD -> 0xFFFF00FF.toInt()
+    SkThemeSlot.OLD_STAYS -> SkUi.PALETTE_ICON_GREEN
+    SkThemeSlot.OLD_VERSION -> SkUi.PALETTE_WHITE
+    SkThemeSlot.OLD_DATE -> SkUi.PALETTE_ICON_SKY
+    SkThemeSlot.OLD_HASH -> SkUi.PALETTE_GREY
+    SkThemeSlot.OLD_BUILD -> skColor(SkThemeSlot.ACCENT)
     SkThemeSlot.OLD_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
     SkThemeSlot.OLD_CARD -> ColorUtils.blendARGB(
         skColor(SkThemeSlot.BACKGROUND), skColor(SkThemeSlot.ACCENT), 0.4f
@@ -490,14 +528,14 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
 
     // Quick targets: send blue, move the accent yellow (send and move are the main two),
     // copy a dim yellow (白い熊, 2026-12-25).
-    SkThemeSlot.QUICK_SEND -> 0xFF3399FF.toInt()
-    SkThemeSlot.QUICK_COPY -> 0xFF8C8C00.toInt()
+    SkThemeSlot.QUICK_SEND -> SkUi.PALETTE_SEND_BLUE
+    SkThemeSlot.QUICK_COPY -> SkUi.PALETTE_DIM_YELLOW
     SkThemeSlot.QUICK_MOVE -> skColor(SkThemeSlot.ACCENT)
 
     // Image viewer. The panel wears the toolbar's ground and texts until it is given its
     // own; handle and divider are the darker accent (#B3B300 on the default palette). The
     // icons: app and title the accent, link or place green (connects), the words light
-    // blue, playing orange — the measures shared with 自由作業盤.
+    // blue, playing heavy blue — the measures shared with 自由作業盤.
     SkThemeSlot.SHOT_TOP_RULE -> skColor(SkThemeSlot.ACCENT)
     SkThemeSlot.SHOT_GROUND -> skColor(SkThemeSlot.TOOLBAR_BACKGROUND)
     SkThemeSlot.SHOT_FRAME -> skColor(SkThemeSlot.ACCENT)
@@ -529,10 +567,10 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.SEARCH_KIND_VIDEOS -> SkUi.PALETTE_ICON_ROSE
     SkThemeSlot.SEARCH_KIND_AUDIO -> SkUi.PALETTE_ICON_ORANGE
     SkThemeSlot.SEARCH_KIND_DOCUMENTS -> skColor(SkThemeSlot.ACCENT)
-    SkThemeSlot.SEARCH_KIND_ARCHIVES -> 0xFF8C8C00.toInt()
+    SkThemeSlot.SEARCH_KIND_ARCHIVES -> SkUi.PALETTE_DIM_YELLOW
     SkThemeSlot.SEARCH_KIND_APPS -> SkUi.PALETTE_RED
-    SkThemeSlot.SEARCH_KIND_DIRECTORIES -> 0xFFFFFFFF.toInt()
-    SkThemeSlot.SEARCH_KIND_OTHER -> 0xFF9E9E9E.toInt()
+    SkThemeSlot.SEARCH_KIND_DIRECTORIES -> SkUi.PALETTE_WHITE
+    SkThemeSlot.SEARCH_KIND_OTHER -> SkUi.PALETTE_GREY
 
     SkThemeSlot.FILTER_COUNT_FOUND -> skColor(SkThemeSlot.ACCENT)
     SkThemeSlot.FILTER_COUNT_TOTAL -> skColor(SkThemeSlot.TEXT_SECONDARY)

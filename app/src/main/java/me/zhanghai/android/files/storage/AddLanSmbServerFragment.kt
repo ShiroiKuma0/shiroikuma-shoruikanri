@@ -5,16 +5,22 @@
 
 package me.zhanghai.android.files.storage
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.AddLanSmbServerFragmentBinding
+import me.zhanghai.android.files.skui.SkIconRole
+import me.zhanghai.android.files.skui.SkUi
+import me.zhanghai.android.files.skui.skColor
 import me.zhanghai.android.files.ui.StaticAdapter
 import me.zhanghai.android.files.util.Failure
 import me.zhanghai.android.files.util.Loading
@@ -56,7 +62,17 @@ class AddLanSmbServerFragment : Fragment() {
         binding.recyclerView.layoutManager = LinearLayoutManager(activity)
         loadingAdapter = StaticAdapter(R.layout.lan_smb_server_loading_item)
         serverListAdapter = LanSmbServerListAdapter { addSmbServer(it) }
-        val addAdapter = StaticAdapter(R.layout.lan_smb_server_add_item) { addSmbServer(null) }
+        val addAdapter = StaticAdapter(
+            R.layout.lan_smb_server_add_item,
+            // 白い熊 fork: a row that adds, in that colour.
+            onCreated = {
+                if (SkUi.isSkThemeEnabled) {
+                    TextViewCompat.setCompoundDrawableTintList(
+                        it as TextView, ColorStateList.valueOf(skColor(SkIconRole.WRITE))
+                    )
+                }
+            }
+        ) { addSmbServer(null) }
         binding.recyclerView.adapter = ConcatAdapter(
             ConcatAdapter.Config.Builder()
                 .setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)

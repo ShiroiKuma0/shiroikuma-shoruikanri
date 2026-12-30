@@ -1,7 +1,7 @@
 /*
  * 白い熊 fork (skui): line separators between files, per listing view —
  * thickness (0 = none) and color, with global defaults (UI page) and
- * per-folder overrides (the address-line sheet), persisted by path.
+ * per-directory overrides (the address-line sheet), persisted by path.
  */
 
 package me.zhanghai.android.files.skui
@@ -33,9 +33,9 @@ object SkSeparators {
 
     private fun globalThicknessKey(viewType: FileViewType) = "g_t|${viewType.name}"
     private fun globalColorKey(viewType: FileViewType) = "g_c|${viewType.name}"
-    private fun folderThicknessKey(path: Path, viewType: FileViewType) =
+    private fun directoryThicknessKey(path: Path, viewType: FileViewType) =
         "f_t|${viewType.name}|${path.toUri()}"
-    private fun folderColorKey(path: Path, viewType: FileViewType) =
+    private fun directoryColorKey(path: Path, viewType: FileViewType) =
         "f_c|${viewType.name}|${path.toUri()}"
 
     fun getGlobalThickness(viewType: FileViewType): Int =
@@ -60,46 +60,46 @@ object SkSeparators {
         SkUi.notifyChanged()
     }
 
-    fun setFolderThickness(path: Path, viewType: FileViewType, thicknessDp: Int) {
-        prefs.edit().putInt(folderThicknessKey(path, viewType), thicknessDp).apply()
+    fun setDirectoryThickness(path: Path, viewType: FileViewType, thicknessDp: Int) {
+        prefs.edit().putInt(directoryThicknessKey(path, viewType), thicknessDp).apply()
         SkUi.notifyChanged()
     }
 
-    fun setFolderColor(path: Path, viewType: FileViewType, color: Int?) {
+    fun setDirectoryColor(path: Path, viewType: FileViewType, color: Int?) {
         prefs.edit().apply {
             if (color != null) {
-                putInt(folderColorKey(path, viewType), color)
+                putInt(directoryColorKey(path, viewType), color)
             } else {
-                remove(folderColorKey(path, viewType))
+                remove(directoryColorKey(path, viewType))
             }
         }.apply()
         SkUi.notifyChanged()
     }
 
-    fun clearFolder(path: Path, viewType: FileViewType) {
+    fun clearDirectory(path: Path, viewType: FileViewType) {
         prefs.edit()
-            .remove(folderThicknessKey(path, viewType))
-            .remove(folderColorKey(path, viewType))
+            .remove(directoryThicknessKey(path, viewType))
+            .remove(directoryColorKey(path, viewType))
             .apply()
         SkUi.notifyChanged()
     }
 
     fun effective(path: Path?, viewType: FileViewType): SkSeparatorEffective {
         val thickness = path
-            ?.let { prefs.getInt(folderThicknessKey(it, viewType), UNSET) }
+            ?.let { prefs.getInt(directoryThicknessKey(it, viewType), UNSET) }
             ?.takeIf { it != UNSET }
             ?: getGlobalThickness(viewType)
         val color = path
-            ?.takeIf { prefs.contains(folderColorKey(it, viewType)) }
-            ?.let { prefs.getInt(folderColorKey(it, viewType), DEFAULT_COLOR) }
+            ?.takeIf { prefs.contains(directoryColorKey(it, viewType)) }
+            ?.let { prefs.getInt(directoryColorKey(it, viewType), DEFAULT_COLOR) }
             ?: getGlobalColor(viewType)
         return SkSeparatorEffective(thickness, color)
     }
 
-    fun effectiveFolderThickness(path: Path, viewType: FileViewType): Int =
+    fun effectiveDirectoryThickness(path: Path, viewType: FileViewType): Int =
         effective(path, viewType).thicknessDp
 
-    fun effectiveFolderColor(path: Path, viewType: FileViewType): Int =
+    fun effectiveDirectoryColor(path: Path, viewType: FileViewType): Int =
         effective(path, viewType).color
 }
 

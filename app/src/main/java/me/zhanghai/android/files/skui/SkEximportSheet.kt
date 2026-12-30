@@ -12,12 +12,10 @@
 package me.zhanghai.android.files.skui
 
 import android.app.Activity
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -48,12 +46,14 @@ class SkEximportSheet(
     private val onDismissed: () -> Unit
 ) {
     private val density = activity.resources.displayMetrics.density
-    private val accent = skColor(SkThemeSlot.ACCENT)
-    private val textColor = skColor(SkThemeSlot.TEXT)
-    private val backgroundColor = skColor(SkThemeSlot.BACKGROUND)
+    private val frame = skColor(SkThemeSlot.DIALOG_FRAME)
+    private val titleColor = skColor(SkThemeSlot.DIALOG_TITLE)
+    private val textColor = skColor(SkThemeSlot.DIALOG_TEXT)
+    private val noteColor = skColor(SkThemeSlot.NOTE)
+    private val ground = skColor(SkThemeSlot.DIALOG_GROUND)
 
     private lateinit var dialog: BottomSheetDialog
-    private lateinit var folderValueView: TextView
+    private lateinit var directoryValueView: TextView
     private lateinit var statusView: TextView
     private val checks = LinkedHashMap<SkEximport.Cat, CheckBox>()
 
@@ -69,20 +69,22 @@ class SkEximportSheet(
             setPadding(dp(20), dp(16), dp(20), dp(20))
             background = GradientDrawable().apply {
                 cornerRadius = 16 * density
-                setColor(backgroundColor)
-                setStroke(dp(2), accent)
+                setColor(ground)
+                setStroke(dp(2), frame)
             }
         }
 
         root.addView(
-            text(activity.getString(R.string.sk_eximport_title), 18f, accent, bold = true).apply {
-                gravity = Gravity.CENTER
+            text(activity.getString(R.string.sk_eximport_title), 18f, titleColor, bold = true).apply {
+                applySkRowIcon(R.drawable.sk_ic_swap, skColor(SkThemeSlot.ICON))
                 setPadding(0, dp(2), 0, dp(6))
-            }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         )
         root.addView(
-            text(activity.getString(R.string.sk_eximport_desc), 13f, textColor).apply {
-                alpha = 0.85f
+            text(activity.getString(R.string.sk_eximport_desc), 13f, noteColor).apply {
                 setPadding(0, 0, 0, dp(10))
             }
         )
@@ -94,14 +96,16 @@ class SkEximportSheet(
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = GradientDrawable().apply {
                 cornerRadius = 10 * density
-                setColor(backgroundColor)
-                setStroke(dp(2), accent)
+                setColor(ground)
+                setStroke(dp(2), frame)
             }
             setOnClickListener { onPickDirectory() }
         }
-        dirBox.addView(text(activity.getString(R.string.sk_eximport_dir), 12f, accent))
-        folderValueView = text("", 15f, textColor, bold = true)
-        dirBox.addView(folderValueView)
+        dirBox.addView(text(activity.getString(R.string.sk_eximport_dir), 12f, noteColor))
+        directoryValueView = text("", 15f, textColor, bold = true).apply {
+            applySkRowIcon(R.drawable.directory_icon_white_24dp, skColor(SkIconRole.OPEN))
+        }
+        dirBox.addView(directoryValueView)
         root.addView(
             dirBox,
             LinearLayout.LayoutParams(
@@ -120,7 +124,11 @@ class SkEximportSheet(
             .apply { isChecked = true }
         root.addView(selectAll)
         for (cat in SkEximport.Cat.entries) {
-            val check = checkbox(activity.getString(cat.labelRes)).apply { isChecked = true }
+            val (icon, role) = iconOf(cat)
+            val check = checkbox(activity.getString(cat.labelRes)).apply {
+                isChecked = true
+                applySkRowIcon(icon, skColor(role))
+            }
             checks[cat] = check
             root.addView(check)
         }
@@ -176,6 +184,7 @@ class SkEximportSheet(
             state = BottomSheetBehavior.STATE_EXPANDED
         }
         dialog.setOnDismissListener { onDismissed() }
+        SkWindowWatch.watch(dialog.window)
         dialog.show()
         refreshStatus()
     }
@@ -189,9 +198,9 @@ class SkEximportSheet(
 
     private fun refreshStatus() {
         val dir = SkEximport.exportDirPath
-        folderValueView.text =
+        directoryValueView.text =
             dir?.toUserFriendlyString() ?: activity.getString(R.string.sk_eximport_dir_unset)
-        folderValueView.setTextColor(if (dir == null) skColor(SkThemeSlot.DANGER) else textColor)
+        directoryValueView.setTextColor(if (dir == null) skColor(SkThemeSlot.DANGER) else textColor)
         val newest = dir?.let { SkEximport.latestExport(it) }
         val (message, isWarning) = when {
             dir == null -> activity.getString(R.string.sk_eximport_warn_nodir) to true
@@ -201,8 +210,7 @@ class SkEximportSheet(
                     false
         }
         statusView.text = message
-        statusView.setTextColor(if (isWarning) skColor(SkThemeSlot.DANGER) else textColor)
-        statusView.alpha = if (isWarning) 1f else 0.8f
+        statusView.setTextColor(if (isWarning) skColor(SkThemeSlot.DANGER) else noteColor)
     }
 
     private fun formatTimestamp(millis: Long): String =
@@ -349,12 +357,12 @@ class SkEximportSheet(
             setPadding(dp(22), dp(20), dp(22), dp(16))
             background = GradientDrawable().apply {
                 cornerRadius = 16 * density
-                setColor(backgroundColor)
-                setStroke(dp(2), accent)
+                setColor(ground)
+                setStroke(dp(2), frame)
             }
         }
-        box.addView(text(title, 19f, accent, bold = true))
-        box.addView(text(body, 14f, accent).apply { setPadding(0, dp(10), 0, 0) })
+        box.addView(text(title, 19f, titleColor, bold = true))
+        box.addView(text(body, 14f, textColor).apply { setPadding(0, dp(10), 0, 0) })
         val buttons = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
@@ -372,6 +380,22 @@ class SkEximportSheet(
 
     // --- View helpers ---
 
+    // A category's icon, in the colour of what it is about.
+    private fun iconOf(cat: SkEximport.Cat): Pair<Int, SkIconRole> =
+        when (cat) {
+            SkEximport.Cat.UI_THEME -> R.drawable.sk_ic_palette to SkIconRole.VIEW
+            SkEximport.Cat.SEPARATORS_GRID -> R.drawable.sk_ic_layers to SkIconRole.VIEW
+            SkEximport.Cat.APP_SETTINGS -> R.drawable.settings_icon_white_24dp to SkIconRole.VIEW
+            SkEximport.Cat.STORAGES -> R.drawable.sd_card_icon_white_24dp to SkIconRole.OPEN
+            SkEximport.Cat.DIRECTORY_VIEWS ->
+                R.drawable.directory_icon_white_24dp to SkIconRole.VIEW
+            SkEximport.Cat.OPEN_TABS -> R.drawable.sk_ic_tab to SkIconRole.OPEN
+            SkEximport.Cat.SHARE ->
+                R.drawable.sk_share_icon_control_normal_24dp to SkIconRole.SHARE
+            SkEximport.Cat.OPEN_WITH -> R.drawable.sk_ic_open_with to SkIconRole.OPEN
+            SkEximport.Cat.APK_ROUTE -> R.drawable.sk_ic_shield to SkIconRole.BLOCK
+        }
+
     private fun text(value: String, sizeSp: Float, color: Int, bold: Boolean = false): TextView =
         TextView(activity).apply {
             text = value
@@ -387,8 +411,7 @@ class SkEximportSheet(
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
             ).apply { topMargin = topGap }
-            setBackgroundColor(accent)
-            alpha = 0.4f
+            setBackgroundColor(skColor(SkThemeSlot.MENU_DIVIDER))
         }
 
     private fun checkbox(label: String, bold: Boolean = false): CheckBox =
@@ -400,7 +423,6 @@ class SkEximportSheet(
             if (bold) {
                 setTypeface(typeface, Typeface.BOLD)
             }
-            buttonTintList = ColorStateList.valueOf(accent)
             setPadding(dp(8), dp(7), 0, dp(7))
         }
 
@@ -409,6 +431,6 @@ class SkEximportSheet(
     private fun pillButton(label: String, main: Boolean = false): Button =
         Button(activity).apply {
             text = label
-            applySkPill(main, accent, backgroundColor)
+            applySkPill(main)
         }
 }

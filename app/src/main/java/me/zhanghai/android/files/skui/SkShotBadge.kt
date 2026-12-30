@@ -27,7 +27,6 @@ import me.zhanghai.android.files.file.isImage
 import me.zhanghai.android.files.provider.linux.isLinuxPath
 
 object SkShotBadge {
-    private const val DISC_COLOR = 0xCC000000.toInt()
     private const val LIST_SIZE_DP = 16
     private const val GRID_SIZE_DP = 24
 
@@ -52,7 +51,8 @@ object SkShotBadge {
         if (badge == null) {
             badge = create(frame, large)
         }
-        badge.imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.FILE_BADGE))
+        badge.imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.LINK_BADGE))
+        (badge.background as? GradientDrawable)?.setColor(skColor(SkThemeSlot.LINK_BADGE_DISC))
         val key = key(file)
         badge.tag = key
         val known = links.get(key)
@@ -92,7 +92,7 @@ object SkShotBadge {
             // A dark disc, so that the sign reads on any picture.
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(DISC_COLOR)
+                setColor(skColor(SkThemeSlot.LINK_BADGE_DISC))
             }
             setPadding(padding, padding, padding, padding)
             isVisible = false

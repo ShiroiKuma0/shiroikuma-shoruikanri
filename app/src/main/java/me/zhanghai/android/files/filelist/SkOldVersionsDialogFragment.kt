@@ -216,7 +216,7 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
         }
         content.addView(ScrollView(context).apply { addView(listView) })
         progress = ProgressBar(context).apply {
-            indeterminateTintList = ColorStateList.valueOf(skColor(SkThemeSlot.ACCENT))
+            indeterminateTintList = ColorStateList.valueOf(skColor(SkThemeSlot.PROGRESS_RING))
         }
         content.addView(progress, FrameLayout.LayoutParams(
             dp(40f), dp(40f), Gravity.CENTER
@@ -446,7 +446,7 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
                 segment.part == SkOldVersions.Part.BUILD
             val span = if (differs && tone != null) {
                 ChipSpan(
-                    ColorUtils.blendARGB(tone, Color.WHITE, 0.6f), tone,
+                    ColorUtils.blendARGB(tone, skColor(SkThemeSlot.OLD_VERSION), 0.6f), tone,
                     ColorUtils.setAlphaComponent(tone, 0x55), bold = true, density
                 )
             } else {

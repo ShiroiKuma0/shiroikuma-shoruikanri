@@ -62,14 +62,14 @@
             android:layout_height="wrap_content"
             android:visibility="gone" />
 
-        <!-- 白い熊 fork: folder-style tab bar between the toolbar and the breadcrumbs. -->
-        <me.zhanghai.android.files.filelist.SkFolderTabBar
+        <!-- 白い熊 fork: the open directories, in the house tab bar. -->
+        <me.zhanghai.android.files.skui.SkTabBar
             android:id="@+id/skTabBar"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:visibility="gone" />
 
-        <!-- 白い熊 fork: the per-folder grid style button sits at the right of the
+        <!-- 白い熊 fork: the per-directory grid style button sits at the right of the
              address line. -->
         <LinearLayout
             android:layout_width="match_parent"

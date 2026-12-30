@@ -7,6 +7,40 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## Unreleased
+
+### 白い熊 書類管理
+
+- **The UI page has a search.** A field above the chips finds any heading, row, description or
+  option of the page in every language the app offers. A tap on a hit unfolds the section,
+  scrolls to the item and flashes it.
+- **“About this app” on the UI page**, folded under the chips and headed by the app’s own icon:
+  package, versions, upstream version and commit, build, installation times, running time,
+  author, licence, and a pill to the source code on GitHub.
+- **One tab bar everywhere.** The open directories, the properties dialog and the four views of
+  the disk usage screen share one look. A ‹ and a › show where more tabs are, the outline has a
+  colour of its own, and the label of the active tab is bold.
+- **A tab that is held and let go opens a menu**: add to bookmarks, new tab, close tab, close
+  other tabs. (Until now it added the bookmark at once.) Held and carried, it still moves.
+- **Long-press hints in our colours in every window**, also on buttons that are only an icon.
+- **Colours that could not be set before**: sliders and their track, waiting rings and progress
+  bars, the ground of the refresh ring, the scroll handle and its track (the new section
+  “Sliders and progress”), the text cursor, the ring around a swatch, the tab outline, and on
+  thumbnails the discs, the band under the name and the link badge.
+- **“Clean old versions” without magenta and pale colours**: the build number is in the accent,
+  the date and what stays in the light blue and the green of the other icons.
+- **More icons coloured by what the row does**: the font picker, the grid-style and separator
+  sheet, the export sheet, the About screen, the list of LAN servers. “Add font…” is a pill, and
+  the colour picker says which colour is being chosen.
+- **The delete icon is red** in the bar of a selection, in the file list and on the disk usage
+  screen; it follows the colour of what deletes.
+- **The automation token has a “Copy” pill** beside “Regenerate”; the row itself is no longer a
+  hidden button.
+- **A quick target with a destination no longer brings the other app to the front.** When the app
+  offers an activity for `shiroikuma.action.SEND_TO_DESTINATION`, its transfer dialog opens over
+  書類管理 (白い熊 魔法絨毯 from `10.0.6+106`); an older one is started as before.
+- All new texts are in English and Japanese, and the Japanese says ディレクトリ throughout.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+052 — 2026-12-30
 
 ### 白い熊 書類管理

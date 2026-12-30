@@ -13,10 +13,12 @@ package me.zhanghai.android.files.skui
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 
 const val SK_PILL_MAIN_STROKE_DP = 3f
 const val SK_PILL_STROKE_DP = 1.25f
@@ -74,6 +76,41 @@ fun TextView.applySkPill(
     val paddingV = (9 * density).toInt()
     setPadding(paddingH, paddingV, paddingH, paddingV)
 }
+
+/** The ground of a tappable plain row: nothing, and the pressed role as a ripple. */
+fun skRowBackground(): Drawable =
+    RippleDrawable(
+        ColorStateList.valueOf(skColor(SkThemeSlot.LIST_PRESSED)), null, ColorDrawable(Color.WHITE)
+    )
+
+/** A colour swatch: a disc of the colour in the swatch-frame role. */
+fun skSwatch(density: Float, color: Int): GradientDrawable =
+    GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+        setStroke(maxOf(1, Math.round(density)), skColor(SkThemeSlot.SWATCH_FRAME))
+    }
+
+/**
+ * The icon of a row, at the start of its label: as tall as the label's text line (1.25 × its
+ * text size), never under 18 dp, centred on the first line also when the label wraps. With no
+ * [color] the drawable keeps its own.
+ */
+fun TextView.applySkRowIcon(icon: Drawable?, color: Int?, trailing: Drawable? = null) {
+    icon ?: return
+    val density = resources.displayMetrics.density
+    val size = maxOf(Math.round(18 * density), Math.round(textSize * 1.25f))
+    val drawable = icon.mutate()
+    color?.let { drawable.setTint(it) }
+    val placed = SkFirstLineIcon(drawable, this)
+    placed.setBounds(0, 0, size, size)
+    trailing?.setBounds(0, 0, size, size)
+    compoundDrawablePadding = Math.round(8 * density)
+    setCompoundDrawablesRelative(placed, null, trailing, null)
+}
+
+fun TextView.applySkRowIcon(iconRes: Int, color: Int) =
+    applySkRowIcon(AppCompatResources.getDrawable(context, iconRes), color)
 
 /**
  * The panel of a dialog, a sheet, a popup or a toast: a ground inside a 1 dp frame with round

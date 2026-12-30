@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.content.res.AppCompatResources
 import me.zhanghai.android.files.R
 
 class SkFontPickerDialog(
@@ -31,18 +32,17 @@ class SkFontPickerDialog(
             setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
         }
 
-        fun addRow(label: String, typefaceFileName: String?, color: Int, onClick: () -> Unit) {
+        fun addRow(label: String, typefaceFileName: String, onClick: () -> Unit) {
             holder.addView(
                 TextView(activity).apply {
                     text = label
                     textSize = 18f
-                    setTextColor(color)
-                    typefaceFileName?.let { typeface = skFontTypeface(it) }
+                    setTextColor(skColor(SkThemeSlot.DIALOG_TEXT))
+                    typeface = skFontTypeface(typefaceFileName)
+                    applySkRowIcon(R.drawable.sk_ic_text, skColor(SkIconRole.WRITE))
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(paddingH, paddingV, paddingH, paddingV)
-                    setBackgroundResource(
-                        android.R.drawable.list_selector_background
-                    )
+                    background = skRowBackground()
                     setOnClickListener {
                         dialog?.dismiss()
                         onClick()
@@ -52,16 +52,35 @@ class SkFontPickerDialog(
         }
 
         activity.skAvailableFontOptions().forEach { option ->
-            addRow(option.displayName, option.fileName, skColor(SkThemeSlot.TEXT)) {
+            addRow(option.displayName, option.fileName) {
                 onPick(option.fileName)
             }
         }
-        addRow(activity.getString(R.string.sk_font_add), null, skColor(SkThemeSlot.ACCENT)) {
-            onAddFont()
-        }
+        // Opens the system's picker: a pill with its ›.
+        holder.addView(
+            TextView(activity).apply {
+                text = activity.getString(R.string.sk_font_add)
+                textSize = 16f
+                applySkPill()
+                val chevron =
+                    AppCompatResources.getDrawable(activity, R.drawable.sk_ic_chevron)?.mutate()
+                chevron?.setTint(skColor(SkThemeSlot.PILL_TEXT))
+                applySkRowIcon(
+                    AppCompatResources.getDrawable(activity, R.drawable.add_icon_white_24dp),
+                    skColor(SkIconRole.WRITE), chevron
+                )
+                setOnClickListener {
+                    dialog?.dismiss()
+                    onAddFont()
+                }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(paddingH, paddingV / 2, paddingH, 0) }
+        )
 
         dialog = SkMaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.sk_font)
+            .setCustomTitle(skDialogTitle(activity, R.string.sk_font, R.drawable.sk_ic_text))
             .setView(ScrollView(activity).apply { addView(holder) })
             .setNegativeButton(android.R.string.cancel, null)
             .show()

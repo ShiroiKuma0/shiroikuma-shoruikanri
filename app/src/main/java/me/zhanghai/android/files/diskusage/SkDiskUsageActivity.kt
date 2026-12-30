@@ -65,8 +65,10 @@ import me.zhanghai.android.files.skui.SkMaterialAlertDialogBuilder
 import me.zhanghai.android.files.skui.SkPopupMenu
 import me.zhanghai.android.files.skui.SkShareDialog
 import me.zhanghai.android.files.skui.SkShotShare
+import me.zhanghai.android.files.skui.SkTab
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.applySkChrome
+import me.zhanghai.android.files.skui.applySkDestructiveIcons
 import me.zhanghai.android.files.skui.applySkPill
 import me.zhanghai.android.files.skui.skColor
 import me.zhanghai.android.files.util.createSendStreamIntent
@@ -122,11 +124,24 @@ class SkDiskUsageActivity : AppActivity() {
 
     enum class Sort { SIZE, COUNT, NAME, MODIFIED }
 
-    enum class Mode(@StringRes val labelRes: Int) {
-        DIRECTORIES(R.string.sk_du_view_directories),
-        LARGEST(R.string.sk_du_view_largest),
-        TYPES(R.string.sk_du_view_types),
-        OLD(R.string.sk_du_view_old)
+    enum class Mode(
+        @StringRes val labelRes: Int,
+        @DrawableRes val iconRes: Int,
+        // The icon's colour, by what the view is about.
+        val tone: SkThemeSlot
+    ) {
+        DIRECTORIES(
+            R.string.sk_du_view_directories, R.drawable.directory_icon_white_24dp,
+            SkThemeSlot.SECTION_BASE
+        ),
+        LARGEST(
+            R.string.sk_du_view_largest, R.drawable.sk_ic_disk_usage, SkThemeSlot.SECTION_FRAME
+        ),
+        TYPES(R.string.sk_du_view_types, R.drawable.sk_ic_layers, SkThemeSlot.SECTION_WORDS),
+        OLD(
+            R.string.sk_du_view_old, R.drawable.delete_icon_control_normal_24dp,
+            SkThemeSlot.SECTION_WARNING
+        )
     }
 
     enum class Kind(@StringRes val labelRes: Int, @DrawableRes val iconRes: Int) {
@@ -311,7 +326,7 @@ class SkDiskUsageActivity : AppActivity() {
         } ?: ""
         val isRoot = node != null && node === root
         binding.storageBar.setSpace(if (isRoot) SkStorageSpace.of(rootPath) else null)
-        buildModeChips(node != null)
+        buildModeTabs(node != null)
         backCallback.isEnabled =
             selected.isNotEmpty() || kindFilter != null || (node != null && node !== root)
         updateSelectionToolbar()
@@ -410,46 +425,55 @@ class SkDiskUsageActivity : AppActivity() {
             .sortedByDescending { it.size }
     }
 
-    // The chips: the four views, and in "Old and big" its two thresholds.
+    // The tabs: the four views. Under them the pills of the view in front: the kind that is
+    // looked into (its ✕ leaves it), or the two thresholds of "Old and big".
 
-    private fun buildModeChips(hasScan: Boolean) {
-        val chips = binding.modeChips
-        chips.removeAllViews()
-        binding.modeScroll.isVisible = hasScan
-        binding.oldChips.isVisible = hasScan && mode == Mode.OLD
-        if (!hasScan) {
+    private fun buildModeTabs(hasScan: Boolean) {
+        val current = mode
+        binding.modeTabs.isVisible = hasScan
+        val options = binding.modeOptions
+        options.removeAllViews()
+        if (hasScan) {
+            binding.modeTabs.groundSlot = SkThemeSlot.TOOLBAR_BACKGROUND
+            binding.modeTabs.setTabs(
+                Mode.entries.map {
+                    SkTab(it.ordinal, getString(it.labelRes), it == current, it.iconRes, skColor(it.tone))
+                },
+                onSelect = { showMode(Mode.entries[it]) }
+            )
+            val kind = kindFilter
+            if (current == Mode.TYPES && kind != null) {
+                options.addView(chip(getString(kind.labelRes) + "  ✕", true) {
+                    kindFilter = null
+                    refresh()
+                })
+            }
+            if (current == Mode.OLD) {
+                options.addView(chip(
+                    getString(
+                        R.string.sk_du_old_min_size_format,
+                        formatSize(oldMinMegabytes * 1024L * 1024L)
+                    ), false
+                ) { anchor -> chooseOldMinSize(anchor) })
+                options.addView(chip(
+                    resources.getQuantityString(
+                        R.plurals.sk_du_old_age_format, oldMonths, oldMonths
+                    ), false
+                ) { anchor -> chooseOldMonths(anchor) })
+            }
+        }
+        options.isVisible = options.childCount > 0
+    }
+
+    private fun showMode(entry: Mode) {
+        if (mode == entry) {
             return
         }
-        val current = mode
-        for (entry in Mode.entries) {
-            chips.addView(chip(getString(entry.labelRes), entry == current) {
-                if (mode != entry) {
-                    mode = entry
-                    kindFilter = null
-                    clearSelectionQuietly()
-                    binding.list.scrollToPosition(0)
-                    refresh()
-                }
-            })
-        }
-        if (current == Mode.TYPES && kindFilter != null) {
-            chips.addView(chip(getString(kindFilter!!.labelRes) + "  ✕", true) {
-                kindFilter = null
-                refresh()
-            })
-        }
-        val old = binding.oldChips
-        old.removeAllViews()
-        if (current == Mode.OLD) {
-            old.addView(chip(
-                getString(R.string.sk_du_old_min_size_format, formatSize(oldMinMegabytes * 1024L * 1024L)),
-                false
-            ) { anchor -> chooseOldMinSize(anchor) })
-            old.addView(chip(
-                resources.getQuantityString(R.plurals.sk_du_old_age_format, oldMonths, oldMonths),
-                false
-            ) { anchor -> chooseOldMonths(anchor) })
-        }
+        mode = entry
+        kindFilter = null
+        clearSelectionQuietly()
+        binding.list.scrollToPosition(0)
+        refresh()
     }
 
     private fun chip(text: String, on: Boolean, onClick: (View) -> Unit): TextView =
@@ -521,6 +545,7 @@ class SkDiskUsageActivity : AppActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.applySkDestructiveIcons()
         if (selected.isEmpty()) {
             menu.findItem(R.id.action_sk_du_apparent)?.isChecked = apparent
             menu.findItem(

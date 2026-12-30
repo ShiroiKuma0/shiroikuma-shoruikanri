@@ -94,6 +94,28 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **Black-yellow, the rest of it** (2026-12-30, built as `1.7.5+053`–`+054`).
+  - **The page's search** (`skui/SkPageSearch.kt`): the index is not written by hand. Every row
+    builder of `SkUiActivity` first calls `named(...)`; at each `buildRows()` all sections, the
+    folded ones too, run once with nothing drawn (`nameItems`), and what they name is the index.
+    **A new row builder calls `named` first, returns when it is true, and marks its view with
+    `isNamedRow()`**; section lambdas must not touch the disk while `namedItems` is set. Texts
+    are `SkText`, readable in any language.
+  - **"About this app"** (`addAboutRows`, key `about` among the open sections): not a section, no
+    chip, not in the order.
+  - **`skui/SkTabBar.kt`** is the one tab bar (it was `filelist/SkFolderTabBar`): directories,
+    properties dialog, disk usage. What it can do depends on the callbacks given; without them a
+    tap switches and nothing more.
+  - **`skui/SkWindowWatch.kt`**: after each layout pass of a window (every `AppActivity`, every
+    `SkMaterialAlertDialogBuilder` dialog, our sheets) hints go to `SkTooltip`, and text fields,
+    sliders and progress views get their roles once. A view with colours of its own is left alone
+    when its tint is set, or when it carries the tag `sk_watched`.
+  - Rows of ours use `skRowBackground()`, `skSwatch()` and `applySkRowIcon()` from `SkPill.kt`.
+  - The delete icon of a bar is red: `Menu.applySkDestructiveIcons()` (`SkUiTheming.kt`), called
+    wherever a bar's menu is inflated or tinted; which item deletes is told by `SkMenuPills.ROWS`.
+  - **`shiroikuma.action.SEND_TO_DESTINATION`** (`SkShareDestination.sendActivity`): a share
+    target with a destination opens the other app's transfer dialog over ours when it has one.
+
 - **The search that knows " -- " tags; "Tags…"; the tag report** (2026-12-29, built as
   `1.7.5+049`–`+050`; designed by 白い熊 in the 自由作業盤 chat). 白い熊 names files
   `Title (Author) -- [codes] (year) tags.ext`; everything after the LAST " -- " and before the
@@ -374,7 +396,7 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   invented media type and the open-with list would otherwise come up empty.
 
 - **Tabs** (2026-06-12, commit `48b77f94`, shipped in `1.7.4+2`). `FileListActivity` is the tab
-  host: a bottom tab strip (`TabLayout` + add button, layout `sk_file_list_activity.xml`) over a
+  host: a tab strip (since `+053` `skui/SkTabBar`, drawn by the attached fragment) over a
   fragment container, one **full `FileListFragment` per tab** switched via `FragmentManager`
   attach/detach (tags `tab_<id>`). The strip only shows with ≥ 2 tabs; pick mode stays single-tab.
   Tab state (id + last path) lives in the activity instance state; each fragment also saves its

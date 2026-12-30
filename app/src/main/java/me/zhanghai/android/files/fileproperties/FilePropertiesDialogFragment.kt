@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.fragment.app.Fragment
+import androidx.viewpager.widget.ViewPager
 import me.zhanghai.android.files.skui.SkMaterialAlertDialogBuilder
 import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
@@ -26,6 +27,9 @@ import me.zhanghai.android.files.fileproperties.checksum.FilePropertiesChecksumT
 import me.zhanghai.android.files.fileproperties.image.FilePropertiesImageTabFragment
 import me.zhanghai.android.files.fileproperties.permission.FilePropertiesPermissionTabFragment
 import me.zhanghai.android.files.fileproperties.video.FilePropertiesVideoTabFragment
+import me.zhanghai.android.files.skui.SkTab
+import me.zhanghai.android.files.skui.SkThemeSlot
+import me.zhanghai.android.files.skui.skColor
 import me.zhanghai.android.files.ui.TabFragmentPagerAdapter
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.args
@@ -63,7 +67,7 @@ class FilePropertiesDialogFragment : AppCompatDialogFragment() {
 
         // Initialize the shared file view model before child fragments are created.
         viewModel.fileLiveData
-        val tabs = mutableListOf<Pair<Int, () -> Fragment>>()
+        val tabItems = mutableListOf<Pair<Int, () -> Fragment>>()
             .apply {
                 add(R.string.file_properties_basic to { FilePropertiesBasicTabFragment() })
                 if (FilePropertiesPermissionTabFragment.isAvailable(args.file)) {
@@ -120,13 +124,43 @@ class FilePropertiesDialogFragment : AppCompatDialogFragment() {
                     )
                 }
             }
-            .map { getString(it.first) to it.second }
-            .toTypedArray()
+        val tabTitles = tabItems.map { it.first }
+        val tabs = tabItems.map { getString(it.first) to it.second }.toTypedArray()
         val tabAdapter = TabFragmentPagerAdapter(childFragmentManager, *tabs)
         binding.viewPager.offscreenPageLimit = tabAdapter.count - 1
         binding.viewPager.adapter = tabAdapter
-        binding.tabLayout.setupWithViewPager(binding.viewPager)
+        // 白い熊 fork: the house tab bar, following the pager.
+        binding.skTabBar.groundSlot = SkThemeSlot.DIALOG_GROUND
+        fun showTabs(selected: Int) = binding.skTabBar.setTabs(
+            tabs.indices.map { index ->
+                val (icon, tone) = skTabIcons.getValue(tabTitles[index])
+                SkTab(index, tabs[index].first, index == selected, icon, skColor(tone))
+            },
+            onSelect = { binding.viewPager.currentItem = it }
+        )
+        binding.viewPager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageSelected(position: Int) = showTabs(position)
+        })
+        showTabs(binding.viewPager.currentItem)
     }
+
+    // 白い熊 fork: the icon of a tab, in the colour of what the tab is about.
+    private val skTabIcons = mapOf(
+        R.string.file_properties_basic to
+            (R.drawable.information_icon_white_24dp to SkThemeSlot.SECTION_BASE),
+        R.string.file_properties_permission to
+            (R.drawable.lock_icon_white_24dp to SkThemeSlot.SECTION_WARNING),
+        R.string.file_properties_image to
+            (R.drawable.sk_ic_shot_page to SkThemeSlot.SECTION_WORDS),
+        R.string.file_properties_audio to
+            (R.drawable.sk_ic_shot_music to SkThemeSlot.SECTION_REACH),
+        R.string.file_properties_video to
+            (R.drawable.sk_ic_q_movie to SkThemeSlot.SECTION_FLASH),
+        R.string.file_properties_apk to
+            (R.drawable.sk_ic_q_android to SkThemeSlot.SECTION_CONTROLS),
+        R.string.file_properties_checksum to
+            (R.drawable.sk_ic_key to SkThemeSlot.SECTION_FRAME)
+    )
 
     override fun onStart() {
         super.onStart()

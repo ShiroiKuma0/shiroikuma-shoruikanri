@@ -71,7 +71,7 @@ object SkEximport {
         SEPARATORS_GRID("separators_grid", R.string.sk_eximport_cat_separators),
         APP_SETTINGS("app_settings", R.string.sk_eximport_cat_settings),
         STORAGES("storages", R.string.sk_eximport_cat_storages),
-        FOLDER_VIEWS("folder_views", R.string.sk_eximport_cat_folders),
+        DIRECTORY_VIEWS("folder_views", R.string.sk_eximport_cat_folders),
         OPEN_TABS("open_tabs", R.string.sk_eximport_cat_tabs),
         SHARE("share", R.string.sk_eximport_cat_share),
         OPEN_WITH("open_with", R.string.sk_eximport_cat_open_with),
@@ -187,7 +187,7 @@ object SkEximport {
                     it !in STORAGE_KEYS && it != OPEN_TABS_KEY && it !in APP_SETTINGS_EXCLUDE
                 }
             Cat.STORAGES -> prefsToJson(defaultSharedPreferences) { it in STORAGE_KEYS }
-            Cat.FOLDER_VIEWS -> prefsToJson(pathPrefs())
+            Cat.DIRECTORY_VIEWS -> prefsToJson(pathPrefs())
             Cat.OPEN_TABS -> prefsToJson(defaultSharedPreferences) { it == OPEN_TABS_KEY }
             Cat.SHARE ->
                 JSONObject()
@@ -291,7 +291,7 @@ object SkEximport {
                     it !in STORAGE_KEYS && it != OPEN_TABS_KEY && it !in APP_SETTINGS_EXCLUDE
                 }
             Cat.STORAGES -> jsonToPrefs(defaultSharedPreferences, json) { it in STORAGE_KEYS }
-            Cat.FOLDER_VIEWS -> jsonToPrefs(pathPrefs(), json)
+            Cat.DIRECTORY_VIEWS -> jsonToPrefs(pathPrefs(), json)
             Cat.OPEN_TABS -> jsonToPrefs(defaultSharedPreferences, json) { it == OPEN_TABS_KEY }
             Cat.SHARE ->
                 jsonToPrefs(namedPrefs("sk_termux"), json.optJSONObject("termux")) +

@@ -92,6 +92,12 @@ object SkMenuPills {
         R.id.action_sk_copy_url to
             Row(SkIconRole.SHARE, icon = R.drawable.copy_icon_control_normal_24dp),
         R.id.action_sk_copy_password to Row(SkIconRole.BLOCK, icon = R.drawable.sk_ic_key),
+        // a tab that is held and let go
+        R.id.action_sk_tab_bookmark to Row(SkIconRole.WRITE, icon = R.drawable.sk_ic_bookmark),
+        R.id.action_sk_tab_new to Row(SkIconRole.OPEN, icon = R.drawable.sk_ic_tab),
+        R.id.action_sk_tab_close to
+            Row(SkIconRole.BLOCK, icon = R.drawable.close_icon_control_normal_24dp),
+        R.id.action_sk_tab_close_others to Row(SkIconRole.BLOCK, icon = R.drawable.sk_ic_layers),
         // paste and pick bars
         R.id.action_paste to Row(SkIconRole.WRITE),
         R.id.action_open to Row(SkIconRole.OPEN),

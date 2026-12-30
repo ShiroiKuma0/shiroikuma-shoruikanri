@@ -8,10 +8,8 @@
 package me.zhanghai.android.files.skui
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -25,6 +23,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
+import me.zhanghai.android.files.BuildConfig
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.AppActivity
 import me.zhanghai.android.files.app.clipboardManager
@@ -36,8 +35,10 @@ import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.settings.SettingsActivity
 import me.zhanghai.android.files.util.createIntent
+import me.zhanghai.android.files.util.createViewIntent
 import me.zhanghai.android.files.util.primaryText
 import me.zhanghai.android.files.util.showToast
+import me.zhanghai.android.files.util.startActivitySafe
 import me.zhanghai.android.files.util.valueCompat
 
 // The kxkb indent ladder: section heading 36, sub-heading 54, level-1 rows 72,
@@ -48,6 +49,10 @@ private const val ROW_INDENT_DP = 72
 private const val ROW_SUB_INDENT_DP = 90
 private const val INDENT_STEP_DP = 18
 private const val MAX_FONT_SIZE_SP = 40
+
+// Not sections: the block about the app folds like one, the settings link only stands above.
+private const val KEY_ABOUT = "about"
+private const val KEY_SETTINGS = "settings"
 
 class SkUiActivity : AppActivity() {
     private lateinit var binding: SkUiActivityBinding
@@ -70,6 +75,16 @@ class SkUiActivity : AppActivity() {
     )
 
     private val sectionHeaders = mutableMapOf<String, View>()
+
+    // The search of the page. Every row builder names its row first (see named): with
+    // [namedItems] set nothing is drawn and the names are only collected — that is the index —
+    // and when the rows are drawn the same count remembers the view of each.
+    private lateinit var pageSearch: SkPageSearch
+    private var namedItems: MutableList<SkPageItem>? = null
+    private var namedSection: SkPageItem? = null
+    private var rowNumber = 0
+    private val rowViews = mutableMapOf<Pair<String, Int>, View>()
+    private var subgroup: SkText? = null
 
     // The page repaints itself while its colours are edited.
     override val skRecreatesOnColorChange: Boolean
@@ -114,6 +129,7 @@ class SkUiActivity : AppActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.sk_ui_title)
+        pageSearch = SkPageSearch(this) { sectionKey, number -> goTo(sectionKey, number) }
     }
 
     override fun onResume() {
@@ -129,6 +145,8 @@ class SkUiActivity : AppActivity() {
         binding.holder.removeAllViews()
         rowTarget = binding.holder
         sectionHeaders.clear()
+        rowViews.clear()
+        drawnSection = ""
 
         window.setBackgroundDrawable(ColorDrawable(skColor(SkThemeSlot.BACKGROUND)))
         binding.toolbar.setBackgroundColor(skColor(SkThemeSlot.TOOLBAR_BACKGROUND))
@@ -138,9 +156,23 @@ class SkUiActivity : AppActivity() {
         // The link to the app's own settings, first and thick, right under the
         // page title (black-yellow-theme: every pressable row is a pill).
         addActionRow(
-            getString(R.string.settings_title), null, null, rowL1Px, main = true, opens = true,
+            skText(R.string.settings_title), null, null, rowL1Px, main = true, opens = true,
             icon = R.drawable.settings_icon_white_24dp, role = SkIconRole.VIEW
         ) { startActivity(SettingsActivity::class.createIntent()) }
+        sectionHeaders[KEY_SETTINGS] = binding.holder.getChildAt(0)
+
+        // The search, always in view above the index.
+        pageSearch.applyColors()
+        binding.holder.addView(
+            pageSearch.view, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dp(HEADING_INDENT_DP)
+                marginEnd = dp(16)
+                topMargin = dp(6)
+                bottomMargin = dp(2)
+            }
+        )
 
         val sections = mutableListOf<Section>()
         fun section(
@@ -162,9 +194,11 @@ class SkUiActivity : AppActivity() {
         // colour. App language is the first section, so its chip is the first chip.
         section("language", R.string.sk_ui_group_language, R.drawable.sk_ic_globe, words) {
             addActionRow(
-                getString(R.string.sk_ui_language_row, SkLanguage.currentName(this)), null, null,
+                skText(R.string.sk_ui_language_row, SkLanguage.currentName(this)), null, null,
                 rowL1Px, main = true, opens = true, icon = R.drawable.sk_ic_globe,
-                role = SkIconRole.PERSON
+                role = SkIconRole.PERSON,
+                options = SkLanguage.optionNames(this).map { skRawText(it) }
+                    + skText(R.string.sk_ui_language_system)
             ) { SkLanguage.showPicker(this) }
         }
 
@@ -172,11 +206,17 @@ class SkUiActivity : AppActivity() {
         // flow); the explanation beneath is the latest export found in the
         // export directory, queried on every page open.
         section("eximport", R.string.sk_eximport_title, R.drawable.sk_ic_swap, reach) {
-            val (eximportStatus, eximportWarn) = eximportPageStatus()
+            // The status is read from the export directory: not while the rows are only named.
+            val (eximportStatus, eximportWarn) =
+                if (namedItems != null) null to false else eximportPageStatus()
             addActionRow(
-                getString(R.string.sk_eximport_open), eximportStatus,
+                skText(R.string.sk_eximport_open), eximportStatus?.let { skRawText(it) },
                 if (eximportWarn) skColor(SkThemeSlot.DANGER) else null, rowL1Px, main = true,
-                opens = true, icon = R.drawable.sk_ic_swap, role = SkIconRole.SHARE
+                opens = true, icon = R.drawable.sk_ic_swap, role = SkIconRole.SHARE,
+                options = listOf(
+                    skText(R.string.sk_eximport_desc), skText(R.string.sk_eximport_export),
+                    skText(R.string.sk_eximport_import)
+                ) + SkEximport.Cat.entries.map { skText(it.labelRes) }
             ) { openEximportSheet() }
             // …and, right below the export rows, the automation gate: the same
             // export run headlessly by a sister app's 保存復元 task, plus (contract
@@ -257,6 +297,10 @@ class SkUiActivity : AppActivity() {
             addGroupRows(SkThemeGroup.BARS)
         }
 
+        section("progress", R.string.sk_ui_group_progress, R.drawable.sk_ic_tune, controls) {
+            addGroupRows(SkThemeGroup.PROGRESS)
+        }
+
         section("toasts", R.string.sk_ui_group_toasts, R.drawable.sk_ic_bell, SkThemeSlot.SECTION_FLASH) {
             addGroupRows(SkThemeGroup.TOASTS)
         }
@@ -279,6 +323,10 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.FILE_ICONS, rowL2Px)
             addColorRow(SkThemeSlot.FILE_BADGE, rowL2Px)
             addColorRow(SkThemeSlot.GRID_OUTLINE, rowL2Px)
+            addColorRow(SkThemeSlot.GRID_DISC, rowL2Px)
+            addColorRow(SkThemeSlot.GRID_BAND, rowL2Px)
+            addColorRow(SkThemeSlot.LINK_BADGE, rowL2Px)
+            addColorRow(SkThemeSlot.LINK_BADGE_DISC, rowL2Px)
             addSliderRow(
                 R.string.sk_ui_file_icon_size, 16, 64, SkUi.fileIconSizeDp, rowL2Px
             ) {
@@ -339,11 +387,11 @@ class SkUiActivity : AppActivity() {
                 FileViewType.WRAPPED to R.string.sk_view_wrapped
             ).forEach { (separatorViewType, nameRes) ->
                 addSliderRowText(
-                    getString(nameRes), 0, 8,
+                    skText(nameRes), 0, 8,
                     SkSeparators.getGlobalThickness(separatorViewType), rowL2Px
                 ) { SkSeparators.setGlobalThickness(separatorViewType, it) }
                 addCustomColorRow(
-                    getString(R.string.sk_ui_separator_color_format, getString(nameRes)),
+                    skText(R.string.sk_ui_separator_color_format, skText(nameRes)),
                     SkSeparators.getGlobalColor(separatorViewType), rowL2Px
                 ) { SkSeparators.setGlobalColor(separatorViewType, it) }
             }
@@ -362,7 +410,9 @@ class SkUiActivity : AppActivity() {
             addValueRow(
                 R.string.settings_file_name_ellipsize_title,
                 ellipsizeLabel(Settings.FILE_NAME_ELLIPSIZE.valueCompat),
-                rowL2Px
+                rowL2Px,
+                options = resources.getStringArray(R.array.settings_file_name_ellipsize_entries)
+                    .indices.map { skTextOf(R.array.settings_file_name_ellipsize_entries, it) }
             ) { valueView ->
                 val entries = resources.getStringArray(R.array.settings_file_name_ellipsize_entries)
                 SkMaterialAlertDialogBuilder(this)
@@ -412,6 +462,7 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.TAB_BACKGROUND, rowL1Px)
             addTextRow(SkThemeSlot.TAB_SELECTED, rowL1Px)
             addColorRow(SkThemeSlot.TAB_UNSELECTED, rowL1Px)
+            addColorRow(SkThemeSlot.TAB_FRAME, rowL1Px)
             addColorRow(SkThemeSlot.TAB_BUTTONS, rowL1Px)
         }
 
@@ -465,7 +516,7 @@ class SkUiActivity : AppActivity() {
                 R.string.sk_ui_quick_bar_shown_desc
             ) { SkQuickTargets.isBarShown = it }
             addActionRow(
-                getString(R.string.sk_quick_arrange), getString(R.string.sk_ui_quick_arrange_desc),
+                skText(R.string.sk_quick_arrange), skText(R.string.sk_ui_quick_arrange_desc),
                 null, rowL1Px, main = true, opens = true,
                 icon = R.drawable.drag_handle_icon_white_24dp, role = SkIconRole.VIEW
             ) { SkQuickArrange(this, SkQuickPlace.MENU) }
@@ -497,7 +548,8 @@ class SkUiActivity : AppActivity() {
             // APK files: what a tap on an APK / XAPK / APKS / APKM does (SkApkRoute).
         section("apk", R.string.sk_ui_group_apk, R.drawable.sk_ic_shield, base) {
             addValueRow(
-                R.string.sk_ui_apk_route, getString(SkApkRoute.mode.labelRes), rowL1Px
+                R.string.sk_ui_apk_route, getString(SkApkRoute.mode.labelRes), rowL1Px,
+                options = SkApkRoute.Mode.entries.map { skText(it.labelRes) }
             ) { valueView -> showApkRouteDialog(valueView) }
 
         }
@@ -507,24 +559,24 @@ class SkUiActivity : AppActivity() {
             SkThemeSlot.SECTION_WARNING
         ) {
             addActionRow(
-                getString(R.string.sk_ui_reset_section_order),
-                getString(R.string.sk_ui_reset_section_order_desc), null, rowL1Px, main = false,
+                skText(R.string.sk_ui_reset_section_order),
+                skText(R.string.sk_ui_reset_section_order_desc), null, rowL1Px, main = false,
                 opens = false, icon = R.drawable.sk_ic_swap, role = SkIconRole.VIEW
             ) {
                 SkUi.resetUiSectionOrder()
                 buildRows()
             }
             addActionRow(
-                getString(R.string.sk_ui_reset_filter_order),
-                getString(R.string.sk_ui_reset_filter_order_desc), null, rowL1Px, main = false,
+                skText(R.string.sk_ui_reset_filter_order),
+                skText(R.string.sk_ui_reset_filter_order_desc), null, rowL1Px, main = false,
                 opens = false, icon = R.drawable.sk_ic_swap, role = SkIconRole.VIEW
             ) {
                 SkFilterPrefs.resetOrder()
                 showToast(R.string.sk_ui_reset_filter_order_done)
             }
             addActionRow(
-                getString(R.string.sk_ui_reset_all_colors),
-                getString(R.string.sk_ui_reset_all_colors_desc), null, rowL1Px, main = false,
+                skText(R.string.sk_ui_reset_all_colors),
+                skText(R.string.sk_ui_reset_all_colors_desc), null, rowL1Px, main = false,
                 opens = true, icon = R.drawable.sk_ic_palette, role = SkIconRole.DELETE,
                 destructive = true
             ) {
@@ -549,7 +601,212 @@ class SkUiActivity : AppActivity() {
         val ordered = stored.mapNotNull { key -> sections.find { it.key == key } } +
             sections.filter { it.key !in stored }
         addSectionIndex(ordered)
-        ordered.forEach { addSection(it) }
+        val about = aboutTitle()
+        addFolding(KEY_ABOUT, about, ::appIcon) { addAboutRows() }
+        ordered.forEach { section ->
+            addFolding(section.key, skText(section.labelRes), { iconOf(section) }, section.build)
+        }
+        pageSearch.setItems(
+            nameItems {
+                nameSection(KEY_SETTINGS, skText(R.string.settings_title), {
+                    tinted(R.drawable.settings_icon_white_24dp, skColor(SkIconRole.VIEW))
+                }) {}
+                nameSection(KEY_ABOUT, about, ::appIcon, skText(R.string.sk_ui_about)) {
+                    addAboutRows()
+                }
+                ordered.forEach { section ->
+                    nameSection(
+                        section.key, skText(section.labelRes), { iconOf(section) },
+                        build = section.build
+                    )
+                }
+            }
+        )
+    }
+
+    // --- Naming the items of the page, for its search ---
+
+    private fun nameItems(block: () -> Unit): List<SkPageItem> {
+        val items = mutableListOf<SkPageItem>()
+        namedItems = items
+        try {
+            block()
+        } finally {
+            namedItems = null
+            namedSection = null
+        }
+        return items
+    }
+
+    private fun nameSection(
+        key: String,
+        title: SkText,
+        icon: () -> android.graphics.drawable.Drawable?,
+        more: SkText? = null,
+        build: () -> Unit
+    ) {
+        val heading = SkPageItem(key, title, icon, 0, title, null, listOfNotNull(more).toMutableList())
+        namedItems!! += heading
+        namedSection = heading
+        rowNumber = 0
+        subgroup = null
+        build()
+    }
+
+    /**
+     * Names the next row; every row builder calls this before anything else. True = the page is
+     * only being named, and there is nothing to draw.
+     */
+    private fun named(
+        label: SkText,
+        description: SkText? = null,
+        options: List<SkText> = emptyList(),
+        path: SkText? = null
+    ): Boolean {
+        rowNumber++
+        val items = namedItems ?: return false
+        val section = namedSection!!
+        items += SkPageItem(
+            section.sectionKey, section.sectionTitle, section.sectionIcon, rowNumber, label, path,
+            (listOfNotNull(description) + options).toMutableList()
+        )
+        return true
+    }
+
+    // The view of the row named last.
+    private fun <T : View> T.isNamedRow(): T = also { rowViews[drawnSection to rowNumber] = it }
+
+    private var drawnSection = ""
+
+    // To an item found by the search: its section unfolds, the page scrolls to it, it flashes.
+    private fun goTo(sectionKey: String, number: Int) {
+        if (sectionKey != KEY_SETTINGS && sectionKey !in SkUi.uiSectionsOpen) {
+            SkUi.uiSectionsOpen = SkUi.uiSectionsOpen + sectionKey
+            buildRows()
+        }
+        val target = {
+            if (number == 0) sectionHeaders[sectionKey] else rowViews[sectionKey to number]
+        }
+        binding.holder.post { target()?.let { scrollTo(it) } }
+        // Once more when the keyboard has gone and the page has its full height again.
+        binding.holder.postDelayed({
+            target()?.let {
+                scrollTo(it)
+                SkPageSearch.flash(it)
+            }
+        }, 350)
+    }
+
+    private fun scrollTo(view: View) {
+        val bounds = android.graphics.Rect(0, 0, view.width, view.height)
+        binding.holder.offsetDescendantRectToMyCoords(view, bounds)
+        val scroll = binding.holder.parent as androidx.core.widget.NestedScrollView
+        scroll.smoothScrollTo(0, maxOf(0, bounds.top - scroll.height / 4))
+    }
+
+    // --- About this app: under the index, headed by the app's own icon, no section of the page ---
+
+    private fun aboutTitle(): SkText =
+        skRawText(applicationInfo.loadLabel(packageManager).toString())
+
+    private fun appIcon(): android.graphics.drawable.Drawable? =
+        applicationInfo.loadIcon(packageManager)
+
+    private fun tinted(iconRes: Int, color: Int): android.graphics.drawable.Drawable? =
+        androidx.appcompat.content.res.AppCompatResources.getDrawable(this, iconRes)?.mutate()
+            ?.apply { setTint(color) }
+
+    private fun iconOf(section: Section) = tinted(section.icon, skColor(section.tone))
+
+    private fun addAboutRows() {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val versionName = info.versionName.orEmpty()
+        // <upstream version>+<base date>.<HH-MM>.g<sha>+<build>
+        val parts = versionName.split('+')
+        val pin = parts.getOrNull(1)?.takeIf { ".g" in it }
+        fun stamp(millis: Long) =
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT)
+                .format(java.util.Date(millis))
+        val rows = mutableListOf(
+            R.string.sk_ui_about_package to skRawText(packageName),
+            R.string.sk_ui_about_version to skRawText(versionName),
+            R.string.sk_ui_about_code to skRawText(
+                androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info).toString()
+            ),
+            R.string.sk_ui_about_upstream_version to skRawText("Material Files ${parts[0]}")
+        )
+        if (pin != null) {
+            rows += R.string.sk_ui_about_upstream_commit to skText(
+                R.string.sk_ui_about_upstream_commit_value, pin.substringAfterLast(".g"),
+                pin.substringBefore('.'),
+                pin.substringAfter('.').substringBefore('.').replace('-', ':')
+            )
+        }
+        val runningMillis = android.os.SystemClock.elapsedRealtime() -
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                android.os.Process.getStartElapsedRealtime()
+            } else {
+                android.os.SystemClock.elapsedRealtime()
+            }
+        val minutes = runningMillis / 60_000
+        rows += listOf(
+            R.string.sk_ui_about_build to skRawText(BuildConfig.BUILD_TYPE),
+            R.string.sk_ui_about_first_installed to skRawText(stamp(info.firstInstallTime)),
+            R.string.sk_ui_about_updated to skRawText(stamp(info.lastUpdateTime)),
+            R.string.sk_ui_about_running to skText(
+                R.string.sk_ui_about_running_value,
+                stamp(System.currentTimeMillis() - runningMillis),
+                (minutes / 1440).toInt(), (minutes / 60 % 24).toInt(), (minutes % 60).toInt()
+            ),
+            R.string.sk_ui_about_author to skRawText("白い熊"),
+            R.string.sk_ui_about_based_on to skText(R.string.sk_ui_about_based_on_value),
+            R.string.sk_ui_about_licence to skRawText("GPL-3.0-or-later")
+        )
+        // The labels in a column as wide as the widest, the values behind it, selectable.
+        val table = android.widget.TableLayout(this).apply {
+            setColumnShrinkable(1, true)
+            setPaddingRelative(dp(HEADING_INDENT_DP), 0, dp(16), dp(2))
+        }
+        for ((labelRes, value) in rows) {
+            // The running time is not searched: it would make the index new every minute.
+            if (named(
+                    skText(labelRes),
+                    value.takeIf { labelRes != R.string.sk_ui_about_running }
+                )) {
+                continue
+            }
+            table.addView(
+                android.widget.TableRow(this).apply {
+                    addView(
+                        TextView(this@SkUiActivity).apply {
+                            text = getString(labelRes)
+                            textSize = 13f
+                            setTextColor(skColor(SkThemeSlot.NOTE))
+                            setPaddingRelative(0, dp(2), dp(14), dp(2))
+                        }
+                    )
+                    addView(
+                        TextView(this@SkUiActivity).apply {
+                            text = value.read(this@SkUiActivity)
+                            textSize = 14f
+                            setTextColor(skColor(SkThemeSlot.ACCENT))
+                            setPadding(0, dp(2), 0, dp(2))
+                            setTextIsSelectable(true)
+                        }
+                    )
+                }.isNamedRow()
+            )
+        }
+        if (namedItems == null) {
+            rowTarget.addView(table)
+        }
+        addActionRow(
+            skText(R.string.sk_ui_about_source), skText(R.string.sk_ui_about_repo_url), null,
+            dp(HEADING_INDENT_DP), main = false, opens = true, icon = R.drawable.sk_ic_open_in_new,
+            role = SkIconRole.OPEN
+        ) {
+            startActivitySafe(Uri.parse(getString(R.string.sk_ui_about_repo_url)).createViewIntent())
+        }
     }
 
     private fun addGroupRows(group: SkThemeGroup) {
@@ -560,6 +817,11 @@ class SkUiActivity : AppActivity() {
 
     // A note that belongs to a whole section rather than to one row: dim gold, nothing to press.
     private fun addNote(@StringRes textRes: Int, indent: Int) {
+        namedItems?.let { items ->
+            // Found with the row it stands under, or with the section's heading.
+            items.last().more += skText(textRes)
+            return
+        }
         rowTarget.addView(
             TextView(this).apply {
                 text = getString(textRes)
@@ -586,7 +848,7 @@ class SkUiActivity : AppActivity() {
                 binding.holder.post {
                     sectionHeaders[key]?.let { header ->
                         (binding.holder.parent as? androidx.core.widget.NestedScrollView)
-                            ?.smoothScrollTo(0, header.top)
+                            ?.smoothScrollTo(0, (header.parent as View).top)
                     }
                 }
             },
@@ -714,7 +976,7 @@ class SkUiActivity : AppActivity() {
     // wrapper measures to the text, so the match_parent underline collapses to
     // that width (the kxkb idiom).
     private fun makeUnderlinedHeading(
-        @StringRes labelRes: Int,
+        title: String,
         textSizeSp: Float,
         underlineHeightDp: Float
     ): LinearLayout {
@@ -727,7 +989,7 @@ class SkUiActivity : AppActivity() {
         }
         box.addView(
             TextView(this).apply {
-                text = getString(labelRes)
+                text = title
                 textSize = textSizeSp
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(accent)
@@ -749,8 +1011,13 @@ class SkUiActivity : AppActivity() {
     // bold title with a 2.5 dp text-wide underline, and at the right a › when folded, a ⌄ when
     // open. A tap on the heading folds or unfolds the rows. Folded unless it was opened; the
     // rows of a folded section are not built at all.
-    private fun addSection(section: Section) {
-        val isOpen = section.key in SkUi.uiSectionsOpen
+    private fun addFolding(
+        key: String,
+        title: SkText,
+        icon: () -> android.graphics.drawable.Drawable?,
+        build: () -> Unit
+    ) {
+        val isOpen = key in SkUi.uiSectionsOpen
         val heading = skColor(SkThemeSlot.HEADING)
         val holder = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -764,15 +1031,13 @@ class SkUiActivity : AppActivity() {
                 )
             }
         )
-        val headingBox = makeUnderlinedHeading(section.labelRes, 20f, 2.5f)
-        (headingBox.getChildAt(0) as TextView).let {
-            applyRowIcon(it, section.icon, skColor(section.tone))
-        }
+        val headingBox = makeUnderlinedHeading(title.read(this), 20f, 2.5f)
+        (headingBox.getChildAt(0) as TextView).applySkRowIcon(icon(), null)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(HEADING_INDENT_DP), dp(8), dp(16), dp(6))
-            setBackgroundResource(android.R.drawable.list_selector_background)
+            background = skRowBackground()
             addView(headingBox)
             addView(
                 View(this@SkUiActivity),
@@ -793,40 +1058,29 @@ class SkUiActivity : AppActivity() {
             setOnClickListener {
                 val open = SkUi.uiSectionsOpen
                 SkUi.uiSectionsOpen =
-                    if (section.key in open) open - section.key else open + section.key
+                    if (key in open) open - key else open + key
                 buildRows()
             }
         }
         holder.addView(header)
-        sectionHeaders[section.key] = holder
+        sectionHeaders[key] = header
         if (isOpen) {
             val sectionBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             holder.addView(sectionBody)
             rowTarget = sectionBody
-            section.build()
+            drawnSection = key
+            rowNumber = 0
+            subgroup = null
+            build()
             rowTarget = binding.holder
         }
         binding.holder.addView(holder)
     }
 
-    // The icon of a row, at the start of its label: coloured by what the row does and as tall
-    // as the label's text line (1.25 × its text size), never under 18 dp.
-    private fun applyRowIcon(label: TextView, iconRes: Int, role: SkIconRole) =
-        applyRowIcon(label, iconRes, skColor(role))
-
-    private fun applyRowIcon(label: TextView, iconRes: Int, color: Int) {
-        if (iconRes == 0) {
-            return
+    private fun applyRowIcon(label: TextView, iconRes: Int, role: SkIconRole) {
+        if (iconRes != 0) {
+            label.applySkRowIcon(iconRes, skColor(role))
         }
-        val size = maxOf(dp(18), Math.round(label.textSize * 1.25f))
-        val icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(this, iconRes)
-            ?.mutate() ?: return
-        icon.setTint(color)
-        // Centred on the label's first line, also when the label wraps.
-        val placed = SkFirstLineIcon(icon, label)
-        placed.setBounds(0, 0, size, size)
-        label.compoundDrawablePadding = dp(8)
-        label.setCompoundDrawablesRelative(placed, null, null, null)
     }
 
     // The 2 dp dim-gold rule down the left edge of a row that carries an explanation, 10 dp
@@ -841,11 +1095,15 @@ class SkUiActivity : AppActivity() {
     // A sub-section heading one level down: 17sp bold with a 1.5dp text-wide
     // underline, no rule of its own.
     private fun addSubgroup(@StringRes labelRes: Int) {
+        subgroup = skText(labelRes)
+        if (namedItems != null) {
+            return
+        }
         rowTarget.addView(
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPaddingRelative(dp(SUBHEADING_INDENT_DP), dp(10), 0, dp(2))
-                addView(makeUnderlinedHeading(labelRes, 17f, 1.5f))
+                addView(makeUnderlinedHeading(getString(labelRes), 17f, 1.5f))
             }
         )
     }
@@ -858,7 +1116,7 @@ class SkUiActivity : AppActivity() {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = 0
             setPaddingRelative(indent, dp(2), dp(16), dp(2))
-            setBackgroundResource(android.R.drawable.list_selector_background)
+            background = skRowBackground()
         }
 
     private fun makeLabel(
@@ -914,45 +1172,47 @@ class SkUiActivity : AppActivity() {
 
     private fun makeSwatch(color: Int): View =
         View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(color)
-                setStroke(dp(1), skColor(SkThemeSlot.TEXT_TERTIARY))
-            }
+            background = skSwatch(densityPx, color)
             layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
         }
 
     private fun addColorRow(slot: SkThemeSlot, indent: Int) {
+        if (named(skText(slot.labelRes))) {
+            return
+        }
         val row = makeRow(indent)
         row.addView(makeLabel(slot.labelRes, R.drawable.sk_ic_palette))
         row.addView(makeSwatch(skColor(slot)))
         row.setOnClickListener {
-            SkColorPickerDialog(this, skColor(slot)) { color ->
+            SkColorPickerDialog(this, skColor(slot), getString(slot.labelRes)) { color ->
                 if (color != null) setSkColor(slot, color) else resetSkColor(slot)
                 buildRows()
             }
         }
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
     // A color row for non-slot values (e.g. the per-view separator colors);
     // a null pick result reverts to the default.
     private fun addCustomColorRow(
-        labelText: String,
+        labelText: SkText,
         color: Int,
         indent: Int,
         onResult: (Int?) -> Unit
     ) {
+        if (named(labelText)) {
+            return
+        }
         val row = makeRow(indent)
-        row.addView(makeLabelText(labelText, R.drawable.sk_ic_palette))
+        row.addView(makeLabelText(labelText.read(this), R.drawable.sk_ic_palette))
         row.addView(makeSwatch(color))
         row.setOnClickListener {
-            SkColorPickerDialog(this, color) { newColor ->
+            SkColorPickerDialog(this, color, labelText.read(this)) { newColor ->
                 onResult(newColor)
                 buildRows()
             }
         }
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
     private fun addValueRow(
@@ -960,8 +1220,12 @@ class SkUiActivity : AppActivity() {
         value: String,
         indent: Int,
         valueColor: Int? = null,
+        options: List<SkText> = emptyList(),
         onClick: (TextView) -> Unit
     ) {
+        if (named(skText(labelRes), options = options)) {
+            return
+        }
         val row = makeRow(indent)
         row.addView(makeLabel(labelRes, R.drawable.sk_ic_list, SkIconRole.OPEN))
         val valueView = TextView(this).apply {
@@ -971,7 +1235,7 @@ class SkUiActivity : AppActivity() {
         }
         row.addView(valueView)
         row.setOnClickListener { onClick(valueView) }
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
     // An action / navigation row: an outlined pill as wide as its label
@@ -979,8 +1243,8 @@ class SkUiActivity : AppActivity() {
     // section, else 1.25 dp), its explanation beneath in the secondary color.
     // Only the pill is the touch target.
     private fun addActionRow(
-        labelText: String,
-        summary: String?,
+        labelText: SkText,
+        summary: SkText?,
         summaryColor: Int?,
         indent: Int,
         main: Boolean,
@@ -988,8 +1252,12 @@ class SkUiActivity : AppActivity() {
         icon: Int = 0,
         role: SkIconRole = SkIconRole.VIEW,
         destructive: Boolean = false,
+        options: List<SkText> = emptyList(),
         onClick: () -> Unit
     ) {
+        if (named(labelText, summary, options)) {
+            return
+        }
         val ink = skColor(if (destructive) SkThemeSlot.DANGER else SkThemeSlot.PILL_TEXT)
         val frame = skColor(if (destructive) SkThemeSlot.DANGER else SkThemeSlot.PILL_FRAME)
         val row = LinearLayout(this).apply {
@@ -1007,7 +1275,7 @@ class SkUiActivity : AppActivity() {
         }
         pill.addView(
             TextView(this).apply {
-                text = labelText
+                text = labelText.read(this@SkUiActivity)
                 textSize = 16f
                 setTextColor(ink)
                 if (main) setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1035,10 +1303,10 @@ class SkUiActivity : AppActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
-        if (!summary.isNullOrEmpty()) {
+        if (summary != null) {
             row.addView(
                 TextView(this).apply {
-                    text = summary
+                    text = summary.read(this@SkUiActivity)
                     textSize = 13f
                     setTextColor(summaryColor ?: skColor(SkThemeSlot.NOTE))
                     setPaddingRelative(dp(18), dp(3), 0, 0)
@@ -1046,7 +1314,7 @@ class SkUiActivity : AppActivity() {
             )
             ruled(row)
         }
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
     private fun addSwitchRow(
@@ -1058,6 +1326,9 @@ class SkUiActivity : AppActivity() {
         role: SkIconRole = SkIconRole.VIEW,
         onToggle: (Boolean) -> Unit
     ) {
+        if (named(skText(labelRes), descriptionRes?.let { skText(it) })) {
+            return
+        }
         val row = makeRow(indent)
         row.addView(makeLabelColumn(labelRes, descriptionRes, icon, role))
         if (descriptionRes != null) {
@@ -1071,39 +1342,64 @@ class SkUiActivity : AppActivity() {
         row.addView(switch)
         switch.setOnCheckedChangeListener { _, isChecked -> onToggle(isChecked) }
         row.setOnClickListener { switch.toggle() }
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
-    // The automation shared secret: shown abbreviated, copied whole on tap (it
-    // is pasted into 自由作業盤's 保存復元 settings), regenerated from the action
-    // at the end of the row.
+    // The automation shared secret, shown abbreviated, and under it the two things that can be
+    // done with it, each a pill: copied whole (it is pasted into 自由作業盤's 保存復元
+    // settings) and made anew.
     private fun addAutomationTokenRow(indent: Int) {
-        val row = makeRow(indent)
-        row.addView(makeLabel(R.string.sk_automation_token, R.drawable.sk_ic_key, SkIconRole.BLOCK))
+        if (named(
+                skText(R.string.sk_automation_token), options = listOf(
+                    skText(R.string.sk_automation_token_copy),
+                    skText(R.string.sk_automation_token_regenerate)
+                )
+            )) {
+            return
+        }
+        val holder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val valueRow = makeRow(indent)
+        valueRow.addView(
+            makeLabel(R.string.sk_automation_token, R.drawable.sk_ic_key, SkIconRole.BLOCK)
+        )
         val valueView = TextView(this).apply {
             text = SkAutomation.abbreviatedToken()
             textSize = 14f
             setTextColor(skColor(SkThemeSlot.TEXT_SECONDARY))
         }
-        row.addView(valueView)
-        row.addView(
-            TextView(this).apply {
-                text = getString(R.string.sk_automation_token_regenerate)
-                textSize = 14f
-                applySkPill()
-                setPadding(dp(14), dp(5), dp(14), dp(5))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(12) }
-                setOnClickListener { confirmRegenerateToken(valueView) }
-            }
-        )
-        row.setOnClickListener {
+        valueRow.addView(valueView)
+        holder.addView(valueRow)
+        val pills = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPaddingRelative(indent, dp(2), dp(16), dp(4))
+        }
+        fun addPill(@StringRes labelRes: Int, icon: Int, role: SkIconRole, onClick: () -> Unit) {
+            pills.addView(
+                TextView(this).apply {
+                    text = getString(labelRes)
+                    textSize = 14f
+                    applySkPill()
+                    setPadding(dp(14), dp(5), dp(14), dp(5))
+                    applySkRowIcon(icon, skColor(role))
+                    setOnClickListener { onClick() }
+                },
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(8) }
+            )
+        }
+        addPill(
+            R.string.sk_automation_token_copy, R.drawable.copy_icon_control_normal_24dp,
+            SkIconRole.SHARE
+        ) {
             clipboardManager.primaryText = SkAutomation.token
             showToast(R.string.sk_automation_token_copied)
         }
-        rowTarget.addView(row)
+        addPill(
+            R.string.sk_automation_token_regenerate, R.drawable.sk_ic_refresh, SkIconRole.WRITE
+        ) { confirmRegenerateToken(valueView) }
+        holder.addView(pills)
+        rowTarget.addView(holder.isNamedRow())
     }
 
     private fun confirmRegenerateToken(valueView: TextView) {
@@ -1121,18 +1417,28 @@ class SkUiActivity : AppActivity() {
 
     // A concrete text element: its color, font family, weight, size and a live sample of all four.
     private fun addTextRow(slot: SkThemeSlot, indent: Int) {
+        val slotName = skText(slot.labelRes)
+        if (named(slotName)) {
+            named(skText(R.string.sk_font), path = slotName)
+            named(
+                skText(R.string.sk_font_weight), path = slotName,
+                options = SkFontWeight.entries.map { skText(it.labelRes) }
+            )
+            named(skText(R.string.sk_font_size), path = slotName)
+            return
+        }
         val holder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val colorRow = makeRow(indent)
         colorRow.addView(makeLabel(slot.labelRes, R.drawable.sk_ic_palette))
         colorRow.addView(makeSwatch(skColor(slot)))
         colorRow.setOnClickListener {
-            SkColorPickerDialog(this, skColor(slot)) { color ->
+            SkColorPickerDialog(this, skColor(slot), getString(slot.labelRes)) { color ->
                 if (color != null) setSkColor(slot, color) else resetSkColor(slot)
                 buildRows()
             }
         }
-        holder.addView(colorRow)
+        holder.addView(colorRow.isNamedRow())
 
         val subIndent = indent + dp(INDENT_STEP_DP)
 
@@ -1158,7 +1464,8 @@ class SkUiActivity : AppActivity() {
                 }
             )
         }
-        holder.addView(fontRow)
+        named(skText(R.string.sk_font))
+        holder.addView(fontRow.isNamedRow())
 
         // Font weight
         val weightRow = makeRow(subIndent)
@@ -1183,7 +1490,8 @@ class SkUiActivity : AppActivity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
-        holder.addView(weightRow)
+        named(skText(R.string.sk_font_weight))
+        holder.addView(weightRow.isNamedRow())
 
         // Font size + live sample
         val sample = TextView(this).apply {
@@ -1220,7 +1528,8 @@ class SkUiActivity : AppActivity() {
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
-        holder.addView(sizeRow)
+        named(skText(R.string.sk_font_size))
+        holder.addView(sizeRow.isNamedRow())
 
         refreshSample(sample, slot)
         holder.addView(sample)
@@ -1236,18 +1545,21 @@ class SkUiActivity : AppActivity() {
         value: Int,
         indent: Int,
         onChange: (Int) -> Unit
-    ) = addSliderRowText(getString(labelRes), min, max, value, indent, onChange)
+    ) = addSliderRowText(skText(labelRes), min, max, value, indent, onChange)
 
     private fun addSliderRowText(
-        labelText: String,
+        labelText: SkText,
         min: Int,
         max: Int,
         value: Int,
         indent: Int,
         onChange: (Int) -> Unit
     ) {
+        if (named(labelText, path = subgroup)) {
+            return
+        }
         val row = makeRow(indent)
-        val label = makeLabelText(labelText, R.drawable.sk_ic_tune)
+        val label = makeLabelText(labelText.read(this), R.drawable.sk_ic_tune)
         label.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         )
@@ -1275,11 +1587,14 @@ class SkUiActivity : AppActivity() {
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
-        rowTarget.addView(row)
+        rowTarget.addView(row.isNamedRow())
     }
 
     // A live preview of a file row: icon size, padding, fonts and colors.
     private fun addFileListPreview(indent: Int): () -> Unit {
+        if (namedItems != null) {
+            return {}
+        }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1323,6 +1638,9 @@ class SkUiActivity : AppActivity() {
     // A live preview of a grid cell: image box size, paddings, text gap/overlay
     // and the grid text itself.
     private fun addGridPreview(indent: Int): () -> Unit {
+        if (namedItems != null) {
+            return {}
+        }
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPaddingRelative(indent, dp(4), dp(16), dp(4))

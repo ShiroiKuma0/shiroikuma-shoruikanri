@@ -25,6 +25,11 @@ object SkUi {
     const val PALETTE_ICON_SKY = 0xFF00B0FF.toInt()
     const val PALETTE_ICON_ORANGE = 0xFFFF8000.toInt()
     const val PALETTE_ICON_ROSE = 0xFFFF3D7F.toInt()
+    // The blue of "send", the dim yellow of "copy", and the two without a colour (white, grey).
+    const val PALETTE_SEND_BLUE = 0xFF3399FF.toInt()
+    const val PALETTE_DIM_YELLOW = 0xFF8C8C00.toInt()
+    const val PALETTE_WHITE = 0xFFFFFFFF.toInt()
+    const val PALETTE_GREY = 0xFF9E9E9E.toInt()
 
     // A slot with this stored value follows its inherited default.
     const val UNSET = Int.MIN_VALUE

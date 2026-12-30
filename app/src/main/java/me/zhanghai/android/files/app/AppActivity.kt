@@ -60,6 +60,15 @@ abstract class AppActivity : AppCompatActivity() {
         }
     }
 
+    // 白い熊 fork: hints, text fields, sliders and waiting rings in their roles.
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+
+        if (isSkThemeApplied) {
+            me.zhanghai.android.files.skui.SkWindowWatch.watch(window)
+        }
+    }
+
     // 白い熊 fork: the 白い熊 overlay gives every window the background role as its ground —
     // also the see-through windows that only host a dialog (file job conflict, error and
     // progress dialogs), which then blacked out the screen behind the dialog. A translucent

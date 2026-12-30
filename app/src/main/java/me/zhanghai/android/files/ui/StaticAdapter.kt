@@ -13,6 +13,8 @@ import me.zhanghai.android.files.util.layoutInflater
 
 class StaticAdapter(
     @LayoutRes val layoutRes: Int,
+    // 白い熊 fork: for what a layout cannot say, such as a colour role.
+    val onCreated: ((View) -> Unit)? = null,
     val listener: ((Int) -> Unit)? = null
 ) : RecyclerView.Adapter<StaticAdapter.ViewHolder>() {
     init {
@@ -39,7 +41,10 @@ class StaticAdapter(
     override fun getItemId(position: Int): Long = position.toLong()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
-        ViewHolder(parent.context.layoutInflater.inflate(layoutRes, parent, false))
+        ViewHolder(
+            parent.context.layoutInflater.inflate(layoutRes, parent, false)
+                .also { onCreated?.invoke(it) }
+        )
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         if (listener != null) {

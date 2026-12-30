@@ -104,6 +104,7 @@ class AudioPlayerDialogFragment : DialogFragment() {
         // through to the file list (FLAG_NOT_TOUCH_MODAL) so browsing continues.
         val window = dialog?.window ?: return
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        me.zhanghai.android.files.skui.SkWindowWatch.watch(window)
         window.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT
         )

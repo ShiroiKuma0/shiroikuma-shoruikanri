@@ -157,6 +157,9 @@ class SkExtractProgressDialogFragment : AppCompatDialogFragment() {
         }
         val bar = skColor(SkThemeSlot.EXTRACT_PROGRESS_BAR)
         val info = skColor(SkThemeSlot.EXTRACT_PROGRESS_INFO)
+        // Their own roles: SkWindowWatch leaves them alone.
+        binding.progress.setTag(R.id.sk_watched, true)
+        binding.entryProgress.setTag(R.id.sk_watched, true)
         binding.progress.setIndicatorColor(bar)
         binding.progress.trackColor = skColor(SkThemeSlot.EXTRACT_PROGRESS_TRACK)
         binding.entryProgress.setIndicatorColor(bar)

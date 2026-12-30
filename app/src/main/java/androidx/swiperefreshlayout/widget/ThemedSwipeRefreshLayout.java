@@ -16,6 +16,9 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 import me.zhanghai.android.files.R;
 import me.zhanghai.android.files.compat.ContextCompatKt;
+import me.zhanghai.android.files.skui.SkThemeSlot;
+import me.zhanghai.android.files.skui.SkThemeSlotKt;
+import me.zhanghai.android.files.skui.SkUi;
 import me.zhanghai.android.files.util.ContextExtensionsKt;
 
 public class ThemedSwipeRefreshLayout extends SwipeRefreshLayout {
@@ -49,6 +52,12 @@ public class ThemedSwipeRefreshLayout extends SwipeRefreshLayout {
         ((ShapeDrawable) mCircleView.getBackground()).getPaint().setColor(backgroundColor);
         setColorSchemeColors(ContextExtensionsKt.getColorByAttr(context,
                 androidx.appcompat.R.attr.colorAccent));
+        // 白い熊 fork: the ring and its ground are roles of their own.
+        if (SkUi.INSTANCE.isSkThemeEnabled()) {
+            ((ShapeDrawable) mCircleView.getBackground()).getPaint().setColor(
+                    SkThemeSlotKt.skColor(SkThemeSlot.REFRESH_GROUND));
+            setColorSchemeColors(SkThemeSlotKt.skColor(SkThemeSlot.PROGRESS_RING));
+        }
     }
 
     @Override

@@ -395,7 +395,7 @@ class SkQuickTargetEditor(
                         setStroke(
                             if (selected) dp(3) else dp(1),
                             if (selected) skColor(SkThemeSlot.ACCENT)
-                            else skColor(SkThemeSlot.TEXT_TERTIARY)
+                            else skColor(SkThemeSlot.SWATCH_FRAME)
                         )
                     }
                     setOnClickListener {
@@ -424,7 +424,7 @@ class SkQuickTargetEditor(
                 setStroke(
                     if (selected) dp(3) else dp(1),
                     if (selected) skColor(SkThemeSlot.ACCENT)
-                    else skColor(SkThemeSlot.TEXT_TERTIARY)
+                    else skColor(SkThemeSlot.SWATCH_FRAME)
                 )
             }
             layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply {
@@ -481,12 +481,14 @@ class SkQuickTargetEditor(
                     setStroke(
                         if (own != null && !matched) dp(3) else dp(1),
                         if (own != null && !matched) skColor(SkThemeSlot.ACCENT)
-                        else skColor(SkThemeSlot.TEXT_TERTIARY)
+                        else skColor(SkThemeSlot.SWATCH_FRAME)
                     )
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
                 setOnClickListener {
-                    SkColorPickerDialog(activity, own ?: kindColor) { picked -> pickColor(picked) }
+                    SkColorPickerDialog(
+                        activity, own ?: kindColor, activity.getString(R.string.sk_quick_color)
+                    ) { picked -> pickColor(picked) }
                 }
             }
         )

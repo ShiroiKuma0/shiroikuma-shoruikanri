@@ -7,6 +7,7 @@
 package me.zhanghai.android.files.skui
 
 import android.content.Context
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import me.zhanghai.android.files.R
 
@@ -43,6 +44,10 @@ class SkMaterialAlertDialogBuilder @JvmOverloads constructor(
             setBackground(skPanel(context.resources.displayMetrics.density))
         }
     }
+
+    // Hints, text fields, sliders and waiting rings in their roles.
+    override fun create(): AlertDialog =
+        super.create().also { SkWindowWatch.watch(it.window) }
 
     companion object {
         private const val VERTICAL_INSET_DP = 16

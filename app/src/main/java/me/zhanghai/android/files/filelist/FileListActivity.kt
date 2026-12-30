@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.KeyEvent
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.fragment.app.commitNow
@@ -27,6 +28,8 @@ import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.settings.ParcelValueSettingLiveData
 import me.zhanghai.android.files.settings.SettingLiveData
 import me.zhanghai.android.files.settings.Settings
+import me.zhanghai.android.files.skui.SkPopupMenu
+import me.zhanghai.android.files.skui.SkTab
 import me.zhanghai.android.files.util.ParcelableParceler
 import me.zhanghai.android.files.util.ParcelableState
 import me.zhanghai.android.files.util.createIntent
@@ -40,8 +43,8 @@ import me.zhanghai.android.files.util.valueCompat
 /**
  * 白い熊 fork: hosts one full FileListFragment per tab, switched via
  * FragmentManager attach/detach. The activity owns the tab model; the
- * folder-style tab bar itself is rendered by the attached fragment between
- * its toolbar and breadcrumb bar (see SkFolderTabBar).
+ * tab bar itself is rendered by the attached fragment between
+ * its toolbar and breadcrumb bar (see skui/SkTabBar).
  */
 class FileListActivity : AppActivity() {
     private val tabs = mutableListOf<TabInfo>()
@@ -69,14 +72,14 @@ class FileListActivity : AppActivity() {
     private val currentFragment: FileListFragment?
         get() = tabs.getOrNull(selectedTabIndex)?.let { findTabFragment(it.id) }
 
-    // The items the attached fragment's SkFolderTabBar renders.
-    val skTabItems: List<SkTabItem>
+    // The items the attached fragment's tab bar renders.
+    val skTabItems: List<SkTab>
         get() =
             if (isInPickMode) {
                 emptyList()
             } else {
                 tabs.mapIndexed { index, tabInfo ->
-                    SkTabItem(tabInfo.id, getTabTitle(tabInfo.path), index == selectedTabIndex)
+                    SkTab(tabInfo.id, getTabTitle(tabInfo.path), index == selectedTabIndex)
                 }
             }
 
@@ -140,8 +143,8 @@ class FileListActivity : AppActivity() {
         if (isInPickMode) {
             return
         }
-        // 白い熊 fork: the listing view is per-folder, so a new tab simply picks up
-        // whatever view its destination folder already remembers (or the default).
+        // 白い熊 fork: the listing view is per-directory, so a new tab simply picks up
+        // whatever view its destination directory already remembers (or the default).
         addTab(FileListFragment.Args(createViewIntent(path)), path)
     }
 
@@ -161,7 +164,7 @@ class FileListActivity : AppActivity() {
         closeTab(tabs.indexOfFirst { it.id == id })
     }
 
-    // Drag-rearranging the folder tabs.
+    // Drag-rearranging the tabs.
     fun moveTabById(id: Int, toIndex: Int) {
         val fromIndex = tabs.indexOfFirst { it.id == id }
         if (fromIndex == -1 || toIndex !in tabs.indices || fromIndex == toIndex) {
@@ -173,14 +176,54 @@ class FileListActivity : AppActivity() {
         updateTabState()
     }
 
-    // A long-press on a folder tab adds it to the favorites in the drawer.
-    fun addTabToFavorites(id: Int) {
+    // A tab held and let go in place: what can be done with it.
+    fun showTabMenu(id: Int, anchor: View) {
+        val index = tabs.indexOfFirst { it.id == id }
+        if (index == -1) {
+            return
+        }
+        SkPopupMenu(this, anchor).apply {
+            if (tabs[index].path != null) {
+                menu.add(0, R.id.action_sk_tab_bookmark, 0, R.string.file_list_action_add_bookmark)
+            }
+            menu.add(0, R.id.action_sk_tab_new, 0, R.string.sk_file_list_action_new_tab)
+            if (tabs.size > 1) {
+                menu.add(0, R.id.action_sk_tab_close, 0, R.string.sk_file_list_close_tab)
+                menu.add(
+                    0, R.id.action_sk_tab_close_others, 0, R.string.sk_file_list_close_other_tabs
+                )
+            }
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    R.id.action_sk_tab_bookmark -> addTabToBookmarks(id)
+                    R.id.action_sk_tab_new -> duplicateTab(id)
+                    R.id.action_sk_tab_close -> closeTabById(id)
+                    R.id.action_sk_tab_close_others -> closeOtherTabs(id)
+                }
+                true
+            }
+        }.show()
+    }
+
+    private fun duplicateTab(id: Int) {
+        openInNewTab(
+            tabs.firstOrNull { it.id == id }?.path
+                ?: Settings.FILE_LIST_DEFAULT_DIRECTORY.valueCompat
+        )
+    }
+
+    private fun closeOtherTabs(id: Int) {
+        selectTabById(id)
+        tabs.map { it.id }.filter { it != id }.forEach { closeTabById(it) }
+    }
+
+    private fun addTabToBookmarks(id: Int) {
         val path = tabs.firstOrNull { it.id == id }?.path ?: return
         BookmarkDirectories.add(BookmarkDirectory(null, path))
         showToast(R.string.file_add_bookmark_success)
     }
 
-    // Horizontal swipes in the folder body, wrapping around at both ends.
+    // Horizontal swipes in the directory's body, wrapping around at both ends.
     fun selectAdjacentTab(direction: Int) {
         if (tabs.size < 2) {
             return

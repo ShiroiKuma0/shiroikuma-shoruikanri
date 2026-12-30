@@ -41,23 +41,16 @@
                 android:layout_height="wrap_content"
                 android:textAppearance="?textAppearanceBody2" />
 
-            <HorizontalScrollView
-                android:id="@+id/modeScroll"
+            <!-- The four views, in the house tab bar. -->
+            <me.zhanghai.android.files.skui.SkTabBar
+                android:id="@+id/modeTabs"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:scrollbars="none"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:id="@+id/modeChips"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
 
             <LinearLayout
-                android:id="@+id/oldChips"
+                android:id="@+id/modeOptions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

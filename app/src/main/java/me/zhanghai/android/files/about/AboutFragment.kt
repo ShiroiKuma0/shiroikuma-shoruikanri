@@ -5,15 +5,20 @@
 
 package me.zhanghai.android.files.about
 
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import me.zhanghai.android.files.databinding.AboutFragmentBinding
+import me.zhanghai.android.files.skui.SkIconRole
+import me.zhanghai.android.files.skui.SkUi
+import me.zhanghai.android.files.skui.skColor
 import me.zhanghai.android.files.ui.LicensesDialogFragment
 import me.zhanghai.android.files.util.createViewIntent
 import me.zhanghai.android.files.util.startActivitySafe
@@ -36,6 +41,23 @@ class AboutFragment : Fragment() {
         val activity = requireActivity() as AppCompatActivity
         activity.setSupportActionBar(binding.toolbar)
         activity.supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+        // 白い熊 fork: every row's icon in the colour of what the row does.
+        if (SkUi.isSkThemeEnabled) {
+            val versionLayout = (binding.gitHubLayout.parent as ViewGroup)
+                .let { it.getChildAt(it.indexOfChild(binding.gitHubLayout) - 1) as ViewGroup }
+            mapOf(
+                versionLayout to SkIconRole.VIEW,
+                binding.gitHubLayout to SkIconRole.OPEN,
+                binding.licensesLayout to SkIconRole.VIEW,
+                binding.privacyPolicyLayout to SkIconRole.BLOCK,
+                binding.authorNameLayout to SkIconRole.PERSON,
+                binding.authorGitHubLayout to SkIconRole.OPEN,
+                binding.authorTwitterLayout to SkIconRole.WRITE
+            ).forEach { (layout, role) ->
+                (layout.getChildAt(0) as ImageView).imageTintList =
+                    ColorStateList.valueOf(skColor(role))
+            }
+        }
         binding.gitHubLayout.setOnClickListener { startActivitySafe(GITHUB_URI.createViewIntent()) }
         binding.licensesLayout.setOnClickListener { LicensesDialogFragment.show(this) }
         binding.authorNameLayout.setOnClickListener {
