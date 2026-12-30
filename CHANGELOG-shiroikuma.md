@@ -7,6 +7,31 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+052 — 2026-12-30
+
+### 白い熊 書類管理
+
+- **A quick target can go one step further than the app: straight to one device.** A Share
+  target for 白い熊 魔法絨毯 (from its build `10.0.6+105`) can carry one of its paired devices,
+  for example the PC, so that one tap hands the files over together with their destination and
+  魔法絨毯 need not ask for the device.
+- **“Send to: …” in the target editor.** The pill stands under the chosen app and opens that
+  app’s own picker of destinations; it shows the one chosen, or “Ask every time”. A second
+  pill, “Ask every time”, clears it. Choosing another app clears it too. The pill appears only
+  for an app that offers such a picker.
+- **The target takes the destination’s name** when it has no name of its own. Several targets
+  can point at the same app, each with its own destination.
+- **Open to other apps.** The app offers an exported activity for the action
+  `shiroikuma.action.PICK_SHARE_DESTINATION`, which returns the extras
+  `shiroikuma.extra.SHARE_DESTINATION` and `shiroikuma.extra.SHARE_DESTINATION_LABEL`; 書類管理
+  keeps the first as it is, never reads it, and hands it back with the shared files.
+- The destination travels in Export / Import with the target; targets made earlier stay as they
+  are. All new texts are in English and Japanese.
+
+### Upstream Material Files
+
+- Nothing new: still based on `93c33396` (2026-10-15), three commits past `v1.7.5`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+051 — 2026-12-29
 
 ### 白い熊 書類管理

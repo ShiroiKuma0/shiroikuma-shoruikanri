@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+051`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+052`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -186,6 +186,10 @@ toolbar** — each place with its own targets in its own order, **drag a pill to
 target has its own name, icon and colour, with a small badge for its kind, and the kinds have their
 own colours (blue send, yellow move, dim yellow copy). A quick move has **Undo** in the snackbar that
 follows it. Long-press a file to select it, long-press it again for the menu.
+
+A share target can even name **one device inside the app**: with 白い熊 魔法絨毯, one tap sends the
+files to the paired PC without asking which device — and any other app can offer its destinations the
+same way.
 
 ## 📤 Share & Termux, your way
 
