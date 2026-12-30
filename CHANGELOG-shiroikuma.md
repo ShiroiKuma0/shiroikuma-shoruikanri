@@ -7,6 +7,19 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+058 — 2026-12-30
+
+### 白い熊 書類管理
+
+**Sharing**
+
+- **A shared screenshot no longer arrives empty.** The clean copy of a 自由作業盤 screenshot, made
+  for every share, lies in the app’s own cache, and the app gave no size for it: the question went
+  through the root check, which failed without root. An app that relies on the size, such as
+  白い熊 魔法絨毯, then sent 0 bytes. The size and the date of any file the app can read itself are
+  now read directly.
+- The original screenshots were never touched.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+057 — 2026-12-30
 
 ### 白い熊 書類管理
