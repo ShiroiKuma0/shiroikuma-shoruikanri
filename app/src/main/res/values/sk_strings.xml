@@ -436,6 +436,7 @@
     <string name="sk_quick_add">Add quick target…</string>
     <string name="sk_quick_add_short">Add…</string>
     <string name="sk_quick_add_from_library">Add from the library…</string>
+    <string name="sk_quick_add_new">Add new…</string>
     <string name="sk_quick_new">New quick target</string>
     <string name="sk_quick_edit">Edit quick target</string>
     <string name="sk_quick_arrange">Arrange quick targets…</string>
@@ -479,7 +480,7 @@
         <item quantity="other">Moved %1$d items — %2$s</item>
     </plurals>
     <string name="sk_ui_quick_bar_shown">Show the quick bar</string>
-    <string name="sk_ui_quick_bar_shown_desc">A row of quick targets under the toolbar. Its pills act on the selected files.</string>
+    <string name="sk_ui_quick_bar_shown_desc">Quick targets under the toolbar. The pills act on the selected files.</string>
     <string name="sk_ui_quick_arrange_desc">Which targets the long-press menu and the quick bar show, and in what order; edit and delete targets.</string>
     <string name="sk_ui_quick_send">Send (share and Termux)</string>
     <string name="sk_ui_quick_copy">Copy</string>
@@ -664,4 +665,27 @@
         <item quantity="one">%1$d more item fits. Type another word to narrow the search.</item>
         <item quantity="other">%1$d more items fit. Type another word to narrow the search.</item>
     </plurals>
+    <string name="sk_save_where">Save in</string>
+    <string name="sk_save_new_directory">New directory</string>
+    <string name="sk_save_what_format">%1$s · from %2$s</string>
+    <string name="sk_ui_group_save_dialog">Save file dialog</string>
+    <string name="sk_ui_save_surround">Dimming around the dialog</string>
+    <string name="sk_ui_save_ground">Ground</string>
+    <string name="sk_ui_save_frame">Frame</string>
+    <string name="sk_ui_save_title">Title</string>
+    <string name="sk_ui_save_info">Type of the file, count of the list</string>
+    <string name="sk_ui_save_divider">Dividers</string>
+    <string name="sk_ui_save_box_frame">Frames of the path and the list</string>
+    <string name="sk_ui_save_file_text">Files already there</string>
+    <string name="sk_ui_save_label">Label of the file name</string>
+    <string name="sk_ui_save_field_text">File name</string>
+    <string name="sk_ui_save_field_frame">Frame of the file name</string>
+    <string name="sk_ui_save_icon_save">Icon: save</string>
+    <string name="sk_ui_save_icon_directory">Icon: directories</string>
+    <string name="sk_ui_save_icon_name">Icon: file name</string>
+    <string name="sk_ui_quick_bar_lines">Lines of the quick bar, at most</string>
+    <string name="sk_ui_quick_text_size">Text size of the pills</string>
+    <string name="sk_ui_quick_padding">Space between text and frame of the pills</string>
+    <string name="sk_ui_number_format" translatable="false">%1$d</string>
+    <string name="sk_ui_percent_format" translatable="false">%1$d %%</string>
 </resources>

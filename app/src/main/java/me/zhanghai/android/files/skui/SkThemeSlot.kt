@@ -38,6 +38,7 @@ enum class SkThemeGroup(@StringRes val labelRes: Int) {
     AUDIO_PLAYER(R.string.sk_ui_group_audio_player),
     EXTRACT_PROGRESS(R.string.sk_ui_group_extract_progress),
     DISK_USAGE(R.string.sk_ui_group_disk_usage),
+    SAVE_DIALOG(R.string.sk_ui_group_save_dialog),
     OLD_VERSIONS(R.string.sk_ui_group_old_versions),
     QUICK_TARGETS(R.string.sk_quick_title),
     IMAGE_VIEWER(R.string.sk_ui_group_image_viewer),
@@ -213,6 +214,50 @@ enum class SkThemeSlot(
     DISK_FREE("sk_disk_free", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_free),
     DISK_LOW("sk_disk_low", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_low),
     DISK_TEXT("sk_disk_text", SkThemeGroup.DISK_USAGE, R.string.sk_ui_disk_text),
+
+    // The "Save file" dialog (SkSaveDialog)
+    SAVE_SURROUND(
+        "sk_save_surround", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_surround
+    ),
+    SAVE_GROUND(
+        "sk_save_ground", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_ground
+    ),
+    SAVE_FRAME(
+        "sk_save_frame", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_frame
+    ),
+    SAVE_TITLE(
+        "sk_save_title", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_title
+    ),
+    SAVE_INFO(
+        "sk_save_info", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_info
+    ),
+    SAVE_DIVIDER(
+        "sk_save_divider", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_divider
+    ),
+    SAVE_BOX_FRAME(
+        "sk_save_box_frame", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_box_frame
+    ),
+    SAVE_FILE_TEXT(
+        "sk_save_file_text", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_file_text
+    ),
+    SAVE_LABEL(
+        "sk_save_label", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_label
+    ),
+    SAVE_FIELD_TEXT(
+        "sk_save_field_text", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_field_text, hasFont = true
+    ),
+    SAVE_FIELD_FRAME(
+        "sk_save_field_frame", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_field_frame
+    ),
+    SAVE_ICON_SAVE(
+        "sk_save_icon_save", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_save
+    ),
+    SAVE_ICON_DIRECTORY(
+        "sk_save_icon_directory", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_directory
+    ),
+    SAVE_ICON_NAME(
+        "sk_save_icon_name", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_name
+    ),
 
     // Clean old versions: the timeline dialog
     OLD_GOES("sk_old_goes", SkThemeGroup.OLD_VERSIONS, R.string.sk_ui_old_goes),
@@ -512,6 +557,24 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     ) or 0xFF000000.toInt()
     SkThemeSlot.DISK_LOW -> SkUi.PALETTE_RED
     SkThemeSlot.DISK_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
+
+    // The "Save file" dialog. Saving hands something over: orange; the directories, which hold
+    // things, heavy blue; the name, which is words, light blue. The files that are there
+    // already stand back in the dim yellow.
+    SkThemeSlot.SAVE_SURROUND -> skColor(SkThemeSlot.BACKGROUND).withAlphaFraction(0.7f)
+    SkThemeSlot.SAVE_GROUND -> skColor(SkThemeSlot.DIALOG_GROUND)
+    SkThemeSlot.SAVE_FRAME -> skColor(SkThemeSlot.DIALOG_FRAME)
+    SkThemeSlot.SAVE_TITLE -> skColor(SkThemeSlot.DIALOG_TITLE)
+    SkThemeSlot.SAVE_INFO -> skColor(SkThemeSlot.TEXT_SECONDARY)
+    SkThemeSlot.SAVE_DIVIDER -> skBlend(0.7f)
+    SkThemeSlot.SAVE_BOX_FRAME -> skBlend(0.7f)
+    SkThemeSlot.SAVE_FILE_TEXT -> skBlend(0.55f)
+    SkThemeSlot.SAVE_LABEL -> skColor(SkThemeSlot.DIALOG_TEXT)
+    SkThemeSlot.SAVE_FIELD_TEXT -> skColor(SkThemeSlot.FIELD_TEXT)
+    SkThemeSlot.SAVE_FIELD_FRAME -> skColor(SkThemeSlot.FIELD_FRAME)
+    SkThemeSlot.SAVE_ICON_SAVE -> SkUi.PALETTE_ICON_ORANGE
+    SkThemeSlot.SAVE_ICON_DIRECTORY -> SkUi.PALETTE_ICON_BLUE
+    SkThemeSlot.SAVE_ICON_NAME -> SkUi.PALETTE_ICON_SKY
 
     // Clean old versions: red goes, green stays; the parts of a version each in their colour
     // (no magenta and no pale blue or green: 白い熊's colour rules of 2026-11-23).

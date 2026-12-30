@@ -175,6 +175,12 @@ object SkQuickTargets {
 
     private const val KEY_TARGETS = "targets"
     private const val KEY_BAR_SHOWN = "bar_shown"
+    private const val KEY_BAR_LINES = "bar_lines"
+    private const val KEY_TEXT_PERCENT = "text_percent"
+    private const val KEY_PADDING_PERCENT = "padding_percent"
+    const val MAX_BAR_LINES = 8
+    const val MIN_PERCENT = 50
+    const val MAX_PERCENT = 150
     private const val UNDO_DURATION_MS = 8000
 
     /** The glyphs a target can wear, in the order the editor offers them. */
@@ -292,6 +298,21 @@ object SkQuickTargets {
     var isBarShown: Boolean
         get() = prefs.getBoolean(KEY_BAR_SHOWN, true)
         set(value) = prefs.edit().putBoolean(KEY_BAR_SHOWN, value).apply()
+
+    /** How many lines the quick bar may take; it takes no more than its pills need. */
+    var barLines: Int
+        get() = prefs.getInt(KEY_BAR_LINES, 3).coerceIn(1, MAX_BAR_LINES)
+        set(value) = prefs.edit().putInt(KEY_BAR_LINES, value).apply()
+
+    /** The text of the pills, with the icon beside it, in percent of 15 sp. */
+    var textPercent: Int
+        get() = prefs.getInt(KEY_TEXT_PERCENT, 90).coerceIn(MIN_PERCENT, MAX_PERCENT)
+        set(value) = prefs.edit().putInt(KEY_TEXT_PERCENT, value).apply()
+
+    /** The space between a pill's content and its frame, in percent of the first design. */
+    var paddingPercent: Int
+        get() = prefs.getInt(KEY_PADDING_PERCENT, 90).coerceIn(MIN_PERCENT, MAX_PERCENT)
+        set(value) = prefs.edit().putInt(KEY_PADDING_PERCENT, value).apply()
 
     // --- Looks ---
 

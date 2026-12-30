@@ -307,10 +307,31 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View =
-        Binding.inflate(inflater, container, false)
-            .also { binding = it }
-            .root
+    ): View {
+        binding = Binding.inflate(inflater, container, false)
+        skSaveDialog = if (skIsSaveDialog) createSkSaveDialog() else null
+        return skSaveDialog ?: binding.root
+    }
+
+    // 白い熊 fork: "Save file" is a dialog of almost page size that stands around the file list
+    // (SkSaveDialog); null everywhere else.
+    private var skSaveDialog: SkSaveDialog? = null
+
+    private val skIsSaveDialog: Boolean
+        get() = args.intent.action == Intent.ACTION_CREATE_DOCUMENT
+
+    private fun createSkSaveDialog(): SkSaveDialog =
+        SkSaveDialog(
+            requireContext(), binding.root, binding.appBarLayout, binding.toolbar,
+            binding.overlayToolbar, binding.breadcrumbLayout, binding.skStorageBar,
+            binding.contentLayout, binding.swipeRefreshLayout, binding.recyclerView,
+            listOf(binding.emptyView as TextView, binding.errorText), binding.speedDialView,
+            binding.bottomCreateFileNameEdit
+        ).apply {
+            onNewDirectory = { showCreateDirectoryDialog() }
+            onCancel = { requireActivity().finish() }
+            onSave = { skSaveFile() }
+        }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
@@ -560,9 +581,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     // 白い熊 fork: apply the skui slot colors and fonts to this screen's chrome.
     private fun applySkUi() {
         appliedSkUiGeneration = SkUi.generation
-        requireActivity().window.setBackgroundDrawable(
-            ColorDrawable(skColor(SkThemeSlot.BACKGROUND))
-        )
+        // Around the "Save file" dialog the window stays see-through.
+        if (skSaveDialog == null) {
+            requireActivity().window.setBackgroundDrawable(
+                ColorDrawable(skColor(SkThemeSlot.BACKGROUND))
+            )
+        }
         binding.appBarLayout.setBackgroundColor(skColor(SkThemeSlot.TOOLBAR_BACKGROUND))
         binding.toolbar.applySkChrome(
             SkThemeSlot.TOOLBAR_BACKGROUND, SkThemeSlot.TOOLBAR_TITLE,
@@ -599,11 +623,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.skGridStyleButton.imageTintList =
             ColorStateList.valueOf(skColor(SkThemeSlot.TOOLBAR_ICONS))
         binding.skGridStyleButton.setOnClickListener { showSkGridStyleSheet() }
-        binding.skGridStyleButton.isVisible = true
+        binding.skGridStyleButton.isVisible = skSaveDialog == null
         binding.skGocryptfsButton.imageTintList =
             ColorStateList.valueOf(skColor(SkThemeSlot.TOOLBAR_ICONS))
         refreshSkGridStyle()
         updateSkTabStrip()
+        skSaveDialog?.applyColors()
     }
 
     // 白い熊 fork: (re)bind the tab bar (the open directories) between the toolbar and breadcrumbs.
@@ -997,11 +1022,13 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun onFileListChanged(stateful: Stateful<List<FileItem>>) {
         val files = stateful.value
         val isSearching = viewModel.searchState.isSearching
-        when {
-            stateful is Failure -> binding.toolbar.setSubtitle(R.string.error)
-            stateful is Loading && !isSearching -> binding.toolbar.setSubtitle(R.string.loading)
-            else -> binding.toolbar.subtitle = getSubtitle(files!!)
+        val subtitle = when {
+            stateful is Failure -> getString(R.string.error)
+            stateful is Loading && !isSearching -> getString(R.string.loading)
+            else -> getSubtitle(files!!)
         }
+        // 白い熊 fork: in the "Save file" dialog the count heads the list itself.
+        skSaveDialog?.setCount(subtitle) ?: run { binding.toolbar.subtitle = subtitle }
         val hasFiles = !files.isNullOrEmpty()
         binding.swipeRefreshLayout.isRefreshing = stateful is Loading && (hasFiles || isSearching)
         binding.progress.fadeToVisibilityUnsafe(stateful is Loading && !(hasFiles || isSearching))
@@ -1380,6 +1407,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
         }
         requireActivity().title = title
+        skSaveDialog?.let {
+            // The dialog's head carries the title; the bar says what its tools are for.
+            binding.toolbar.title = getString(R.string.sk_save_where)
+            if (pickOptions != null) {
+                it.setWhat(
+                    pickOptions.mimeTypes.first(), pickOptions.fileName.orEmpty(),
+                    requireActivity().callingPackage
+                )
+            }
+        }
         updateSelectAllMenuItem()
         updateOverlayToolbar()
         updateBottomToolbar()
@@ -1733,29 +1770,15 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         // 白い熊 fork: the bottom bar now only hosts pick mode (create file / open directory);
         // the pending paste moved to the overlay toolbar (see updateOverlayToolbar).
         val pickOptions = viewModel.pickOptions
+        // The "Save file" dialog has a foot of its own (SkSaveDialog).
+        if (pickOptions?.mode == PickOptions.Mode.CREATE_FILE) {
+            initializeSkSaveFileName(pickOptions)
+            return
+        }
         if (pickOptions != null) {
             bottomActionMode.setMenuResource(R.menu.file_list_pick_bottom)
             val menu = bottomActionMode.menu
             when (pickOptions.mode) {
-                PickOptions.Mode.CREATE_FILE -> {
-                    bottomActionMode.title = null
-                    binding.bottomCreateFileNameEdit.isVisible = true
-                    val createMenuItem = menu.findItem(R.id.action_create)
-                    binding.bottomCreateFileNameEdit.setOnEditorConfirmActionListener {
-                        onBottomActionModeMenuItemClicked(createMenuItem)
-                    }
-                    if (!viewModel.isCreateFileNameEditInitialized) {
-                        val fileName = pickOptions.fileName!!
-                        binding.bottomCreateFileNameEdit.setText(fileName)
-                        binding.bottomCreateFileNameEdit.setSelection(
-                            0, fileName.asFileName().baseName.length
-                        )
-                        binding.bottomCreateFileNameEdit.requestFocus()
-                        viewModel.isCreateFileNameEditInitialized = true
-                    }
-                    menu.findItem(R.id.action_open).isVisible = false
-                    createMenuItem.isVisible = true
-                }
                 PickOptions.Mode.OPEN_DIRECTORY -> {
                     val path = viewModel.currentPath
                     val navigationRoot = NavigationRootMapLiveData.valueCompat[path]
@@ -1797,6 +1820,37 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
     }
 
+    private fun initializeSkSaveFileName(pickOptions: PickOptions) {
+        binding.bottomCreateFileNameEdit.setOnEditorConfirmActionListener { skSaveFile() }
+        if (!viewModel.isCreateFileNameEditInitialized) {
+            val fileName = pickOptions.fileName!!
+            binding.bottomCreateFileNameEdit.setText(fileName)
+            binding.bottomCreateFileNameEdit.setSelection(
+                0, fileName.asFileName().baseName.length
+            )
+            binding.bottomCreateFileNameEdit.requestFocus()
+            viewModel.isCreateFileNameEditInitialized = true
+        }
+    }
+
+    // Upstream's "create" action, called from the dialog's Save pill and from the keyboard.
+    private fun skSaveFile() {
+        val fileName = binding.bottomCreateFileNameEdit.text.toString()
+        if (fileName.isEmpty()) {
+            showToast(R.string.file_list_create_file_name_error_empty)
+        } else if (fileName.asFileNameOrNull() == null) {
+            showToast(R.string.file_list_create_file_name_error_invalid)
+        } else {
+            val file = getFileWithName(fileName)
+            if (file != null) {
+                confirmReplaceFile(file, false)
+            } else {
+                val path = viewModel.currentPath.resolve(fileName)
+                pickPaths(linkedSetOf(path))
+            }
+        }
+    }
+
     private fun onBottomToolbarNavigationIconClicked() {
         val pickOptions = viewModel.pickOptions
         if (pickOptions != null) {
@@ -1810,23 +1864,6 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         when (item.itemId) {
             R.id.action_open -> {
                 pickPaths(linkedSetOf(viewModel.currentPath))
-                true
-            }
-            R.id.action_create -> {
-                val fileName = binding.bottomCreateFileNameEdit.text.toString()
-                if (fileName.isEmpty()) {
-                    showToast(R.string.file_list_create_file_name_error_empty)
-                } else if (fileName.asFileNameOrNull() == null) {
-                    showToast(R.string.file_list_create_file_name_error_invalid)
-                } else {
-                    val file = getFileWithName(fileName)
-                    if (file != null) {
-                        confirmReplaceFile(file, false)
-                    } else {
-                        val path = viewModel.currentPath.resolve(fileName)
-                        pickPaths(linkedSetOf(path))
-                    }
-                }
                 true
             }
             R.id.action_paste -> {
@@ -2325,6 +2362,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 getString(R.string.sk_quick_arrange), R.drawable.drag_handle_icon_white_24dp,
                 SkIconRole.VIEW, opens = true
             ) { SkQuickArrange(activity, place, currentPath) { updateSkQuickBar() } },
+            SkAction(
+                getString(R.string.sk_quick_add_new), R.drawable.add_icon_white_24dp,
+                SkIconRole.WRITE, opens = true
+            ) { addQuickTarget(place) },
             SkAction(
                 getString(
                     if (place == SkQuickPlace.MENU) R.string.sk_quick_remove_from_menu

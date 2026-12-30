@@ -89,6 +89,18 @@ class SkQuickIconDrawable(
 
 private fun Context.dp(value: Float): Int = Math.round(value * resources.displayMetrics.density)
 
+// The measures of a pill follow the two sizes set on the UI page. The upright padding is 7 dp at
+// 100 %, which with the icon makes the pill 40 dp high.
+private val textScale: Float
+    get() = SkQuickTargets.textPercent / 100f
+
+private val paddingScale: Float
+    get() = SkQuickTargets.paddingPercent / 100f
+
+private const val PILL_TEXT_SP = 15f
+private const val PILL_ICON_DP = 26f
+private const val PILL_PADDING_V_DP = 7f
+
 /** The pill of a target: its icon and label inside a frame in its colour. */
 fun skQuickPill(context: Context, target: SkQuickTarget, main: Boolean = false): LinearLayout {
     val density = context.resources.displayMetrics.density
@@ -96,20 +108,23 @@ fun skQuickPill(context: Context, target: SkQuickTarget, main: Boolean = false):
     return LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(context.dp(10f), context.dp(6f), context.dp(14f), context.dp(6f))
+        val paddingV = context.dp(PILL_PADDING_V_DP * paddingScale)
+        setPaddingRelative(
+            context.dp(10f * paddingScale), paddingV, context.dp(14f * paddingScale), paddingV
+        )
         background = skPillBackground(density, color, skColor(SkThemeSlot.PILL_GROUND), main)
-        minimumHeight = context.dp(40f)
         addView(
             ImageView(context).apply {
                 setImageDrawable(SkQuickTargets.icon(context, target))
-                layoutParams = LinearLayout.LayoutParams(context.dp(26f), context.dp(26f))
-                    .apply { marginEnd = context.dp(8f) }
+                layoutParams = LinearLayout.LayoutParams(
+                    context.dp(PILL_ICON_DP * textScale), context.dp(PILL_ICON_DP * textScale)
+                ).apply { marginEnd = context.dp(8f * paddingScale) }
             }
         )
         addView(
             TextView(context).apply {
                 text = SkQuickTargets.label(context, target)
-                textSize = 15f
+                textSize = PILL_TEXT_SP * textScale
                 setSingleLine()
                 ellipsize = TextUtils.TruncateAt.END
                 setTextColor(skColor(SkThemeSlot.MENU_LABEL))
@@ -141,14 +156,14 @@ fun skQuickAddPill(context: Context, label: String?): LinearLayout {
     return LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        val paddingV = context.dp(PILL_PADDING_V_DP * paddingScale)
         setPaddingRelative(
-            context.dp(10f), context.dp(6f), context.dp(if (label == null) 10f else 14f),
-            context.dp(6f)
+            context.dp(10f * paddingScale), paddingV,
+            context.dp((if (label == null) 10f else 14f) * paddingScale), paddingV
         )
         background = RippleDrawable(
             ColorStateList.valueOf((ink and 0x00FFFFFF) or 0x4D000000), frame, mask
         )
-        minimumHeight = context.dp(40f)
         alpha = 0.75f
         addView(
             ImageView(context).apply {
@@ -156,20 +171,22 @@ fun skQuickAddPill(context: Context, label: String?): LinearLayout {
                     AppCompatResources.getDrawable(context, R.drawable.add_icon_white_24dp)
                         ?.mutate()?.also { it.setTint(skColor(SkIconRole.WRITE)) }
                 )
-                layoutParams = LinearLayout.LayoutParams(context.dp(24f), context.dp(24f))
+                layoutParams = LinearLayout.LayoutParams(
+                    context.dp(PILL_ICON_DP * textScale), context.dp(PILL_ICON_DP * textScale)
+                )
             }
         )
         if (label != null) {
             addView(
                 TextView(context).apply {
                     text = label
-                    textSize = 15f
+                    textSize = PILL_TEXT_SP * textScale
                     setSingleLine()
                     ellipsize = TextUtils.TruncateAt.END
                     setTextColor(ink)
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = context.dp(8f) }
+                    ).apply { marginStart = context.dp(8f * paddingScale) }
                 }
             )
         }
@@ -253,16 +270,87 @@ class SkQuickGrid(
 }
 
 /**
- * The quick bar: the targets of [SkQuickPlace.BAR] as pills in a row that scrolls sideways,
- * then the dashed plus. With nothing selected its pills are dimmed and do nothing.
+ * Children in lines, each as wide as it is: as many lines as they need in [viewportWidth], up
+ * to [maxLines]. When that many do not hold them, the lines grow beyond the viewport, no
+ * further than they must, and the scroll view around them scrolls all of them together.
+ */
+private class SkQuickLines(context: Context) : ViewGroup(context) {
+    var viewportWidth = 0
+    var maxLines = 1
+    private val gap = context.dp(6f)
+    private var lineWidth = 0
+
+    // The number of lines when each may be [width] wide; [place] is told where a child goes.
+    private inline fun flow(width: Int, place: (View, Int, Int) -> Unit): Int {
+        var line = 0
+        var x = 0
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            if (x > 0 && x + child.measuredWidth > width) {
+                line++
+                x = 0
+            }
+            place(child, x, line)
+            x += child.measuredWidth + gap
+        }
+        return line + 1
+    }
+
+    private val lineHeight: Int
+        get() = (0 until childCount).maxOfOrNull { getChildAt(it).measuredHeight } ?: 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        var widest = 0
+        var total = 0
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            child.measure(free, free)
+            widest = maxOf(widest, child.measuredWidth)
+            total += child.measuredWidth + gap
+        }
+        val padding = paddingLeft + paddingRight
+        var low = maxOf(viewportWidth - padding, widest)
+        if (flow(low) { _, _, _ -> } > maxLines) {
+            // The narrowest width at which the lines are few enough.
+            var high = maxOf(low, total)
+            while (low < high) {
+                val middle = (low + high) / 2
+                if (flow(middle) { _, _, _ -> } > maxLines) low = middle + 1 else high = middle
+            }
+        }
+        lineWidth = low
+        val lines = flow(lineWidth) { _, _, _ -> }
+        setMeasuredDimension(
+            lineWidth + padding,
+            paddingTop + paddingBottom + lines * lineHeight + (lines - 1) * gap
+        )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val height = lineHeight
+        val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+        flow(lineWidth) { child, x, line ->
+            val left = if (rtl) {
+                width - paddingRight - x - child.measuredWidth
+            } else {
+                paddingLeft + x
+            }
+            val top = paddingTop + line * (height + gap) + (height - child.measuredHeight) / 2
+            child.layout(left, top, left + child.measuredWidth, top + child.measuredHeight)
+        }
+    }
+}
+
+/**
+ * The quick bar: the targets of [SkQuickPlace.BAR] as pills in as many lines as they need, up
+ * to the number set on the UI page (beyond it the lines scroll sideways). An empty bar holds the dashed "add" pill. With nothing selected its pills are dimmed and do nothing.
  */
 class SkQuickBar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : HorizontalScrollView(context, attrs) {
-    private val row = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+    private val row = SkQuickLines(context).apply {
         setPaddingRelative(context.dp(8f), context.dp(4f), context.dp(8f), context.dp(4f))
     }
 
@@ -276,6 +364,13 @@ class SkQuickBar @JvmOverloads constructor(
         )
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        row.viewportWidth = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        // The scroll view asks its child again only when something about it has changed.
+        row.forceLayout()
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     fun bind(
         targets: List<SkQuickTarget>,
         enabled: Boolean,
@@ -284,6 +379,7 @@ class SkQuickBar @JvmOverloads constructor(
         onAdd: () -> Unit
     ) {
         row.removeAllViews()
+        row.maxLines = SkQuickTargets.barLines
         // A long press lifts a pill to drag it along the bar; let go without moving for its menu.
         lateinit var drag: SkPillDrag
         drag = SkPillDrag(
@@ -297,22 +393,17 @@ class SkQuickBar @JvmOverloads constructor(
                 alpha = if (enabled) 1f else SK_DISABLED_FRACTION
                 setOnClickListener { if (enabled) onRun(target) }
             }
-            row.addView(pill, spaced())
+            row.addView(pill)
             drag.attach(pill)
         }
-        row.addView(
-            skQuickAddPill(context, if (targets.isEmpty()) {
-                context.getString(R.string.sk_quick_add)
-            } else {
-                null
-            }).apply { setOnClickListener { onAdd() } },
-            spaced()
-        )
+        // A target is added from the menu of any pill; only an empty bar needs a pill for it.
+        if (targets.isEmpty()) {
+            row.addView(
+                skQuickAddPill(context, context.getString(R.string.sk_quick_add))
+                    .apply { setOnClickListener { onAdd() } }
+            )
+        }
     }
-
-    private fun spaced() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply { marginEnd = context.dp(6f) }
 }
 
 /**
@@ -399,6 +490,7 @@ object SkQuickMenuBlock {
         val count = (current?.targets?.size ?: 0) + 1
         val rows = (count + COLUMNS - 1) / COLUMNS
         val density = context.resources.displayMetrics.density
-        return (30 + rows * 46) * density
+        val pill = PILL_ICON_DP * textScale + 2 * PILL_PADDING_V_DP * paddingScale
+        return (30 + rows * (pill + 6)) * density
     }
 }

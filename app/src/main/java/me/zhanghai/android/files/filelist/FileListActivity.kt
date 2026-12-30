@@ -7,12 +7,17 @@ package me.zhanghai.android.files.filelist
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
@@ -69,6 +74,26 @@ class FileListActivity : AppActivity() {
                 else -> false
             }
 
+    private val isSaveDialog: Boolean
+        get() = intent.action == Intent.ACTION_CREATE_DOCUMENT
+
+    // "Save file" is a dialog (SkSaveDialog): the window is see-through, so the app that asked
+    // shows around it (Android 11 and later; before it the surround is plain), and the dialog
+    // takes the insets of the bars and the keyboard itself.
+    private fun setUpSaveDialogWindow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            setTranslucent(true)
+        }
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(
+            // The keyboard comes with a tap on the name, not by itself.
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+        )
+    }
+
     private val currentFragment: FileListFragment?
         get() = tabs.getOrNull(selectedTabIndex)?.let { findTabFragment(it.id) }
 
@@ -86,6 +111,9 @@ class FileListActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        if (isSaveDialog) {
+            setUpSaveDialogWindow()
+        }
         setContentView(R.layout.sk_file_list_activity)
         onBackPressedDispatcher.addCallback(this, closeTabOnBackPressedCallback)
         // Tab titles can come from bookmark names; repaint the strip when a

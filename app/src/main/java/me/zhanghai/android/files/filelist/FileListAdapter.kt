@@ -618,6 +618,19 @@ class FileListAdapter(
         )
         holder.descriptionText?.applySkSlot(SkThemeSlot.FILE_DESCRIPTION)
         holder.iconImage.imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.FILE_ICONS))
+        // 白い熊 fork: in the "Save file" dialog the directories are what is chosen; the files
+        // only show what is there already.
+        val isSaveDialog = pickOptions?.mode == PickOptions.Mode.CREATE_FILE
+        if (isSaveDialog) {
+            if (isDirectory) {
+                holder.iconImage.imageTintList =
+                    ColorStateList.valueOf(skColor(SkThemeSlot.SAVE_ICON_DIRECTORY))
+            } else {
+                val fileColor = skColor(SkThemeSlot.SAVE_FILE_TEXT)
+                holder.nameText.setTextColor(fileColor)
+                holder.descriptionText?.setTextColor(fileColor)
+            }
+        }
         // 白い熊 fork: grid style — text size, image dimensions and paddings, with
         // per-directory overrides (see SkGridStyles).
         if (viewType == FileViewType.GRID) {
@@ -722,7 +735,9 @@ class FileListAdapter(
         val iconRes = file.mimeType.iconRes
         holder.iconImage.apply {
             isVisible = true
-            setImageResource(iconRes)
+            setImageResource(
+                if (isSaveDialog && isDirectory) R.drawable.sk_ic_directory else iconRes
+            )
         }
         holder.directoryThumbnailImage?.isVisible = isDirectory
         holder.thumbnailOutlineView?.isVisible = !isDirectory

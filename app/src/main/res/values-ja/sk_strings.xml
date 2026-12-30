@@ -421,6 +421,7 @@
     <string name="sk_quick_add">クイック送り先を追加…</string>
     <string name="sk_quick_add_short">追加…</string>
     <string name="sk_quick_add_from_library">一覧から追加…</string>
+    <string name="sk_quick_add_new">新しく追加…</string>
     <string name="sk_quick_new">新しいクイック送り先</string>
     <string name="sk_quick_edit">クイック送り先の編集</string>
     <string name="sk_quick_arrange">クイック送り先の並べ替え…</string>
@@ -646,4 +647,25 @@
     <plurals name="sk_ui_search_more_format">
         <item quantity="other">ほかに%1$d件あります。言葉を足すと絞り込めます。</item>
     </plurals>
+    <string name="sk_save_where">保存先</string>
+    <string name="sk_save_new_directory">新しいディレクトリ</string>
+    <string name="sk_save_what_format">%1$s · %2$s から</string>
+    <string name="sk_ui_group_save_dialog">ファイルの保存</string>
+    <string name="sk_ui_save_surround">ダイアログのまわりの暗さ</string>
+    <string name="sk_ui_save_ground">背景</string>
+    <string name="sk_ui_save_frame">枠</string>
+    <string name="sk_ui_save_title">タイトル</string>
+    <string name="sk_ui_save_info">ファイルの種類と一覧の件数</string>
+    <string name="sk_ui_save_divider">区切り線</string>
+    <string name="sk_ui_save_box_frame">パスと一覧の枠</string>
+    <string name="sk_ui_save_file_text">既にあるファイル</string>
+    <string name="sk_ui_save_label">ファイル名の見出し</string>
+    <string name="sk_ui_save_field_text">ファイル名</string>
+    <string name="sk_ui_save_field_frame">ファイル名の枠</string>
+    <string name="sk_ui_save_icon_save">アイコン：保存</string>
+    <string name="sk_ui_save_icon_directory">アイコン：ディレクトリ</string>
+    <string name="sk_ui_save_icon_name">アイコン：ファイル名</string>
+    <string name="sk_ui_quick_bar_lines">クイックバーの最大行数</string>
+    <string name="sk_ui_quick_text_size">ボタンの文字の大きさ</string>
+    <string name="sk_ui_quick_padding">ボタンの文字と枠の間隔</string>
 </resources>

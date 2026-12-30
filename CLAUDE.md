@@ -94,6 +94,18 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
 
 ### Done
 
+- **"Save file" as a dialog** (2026-12-30, built as `1.7.5+055`; asked for by 白い熊 through the
+  雷起動盤 chat). `ACTION_CREATE_DOCUMENT` only: `filelist/SkSaveDialog.kt` is the fragment's root
+  view there and **stands around the ordinary file list** — head (what is saved, from which app),
+  "Save in" with the list's toolbar, path box, storage bar, the list in a box headed by its count
+  and "New directory", the name field (upstream's own `EditText`, moved), Cancel and Save.
+  `FileListActivity` makes its window see-through (`setTranslucent`, Android 11+); the dialog
+  takes all insets, the keyboard's included, and hands the list **insets of nothing, not consumed
+  ones** (the bar layouts wait to be told). On a low screen or with the keyboard open the head
+  and the storage bar step aside. Roles `SAVE_*` (UI page section "save_dialog"). What the
+  caller gets back is upstream's `pickPaths`, unchanged. Opening a file or a directory keeps the
+  old page.
+
 - **Black-yellow, the rest of it** (2026-12-30, built as `1.7.5+053`–`+054`).
   - **The page's search** (`skui/SkPageSearch.kt`): the index is not written by hand. Every row
     builder of `SkUiActivity` first calls `named(...)`; at each `buildRows()` all sections, the
@@ -260,6 +272,12 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   `1.7.5+038` together with "long press selects" (`FileListAdapter`) and the progress dialog
   stepping aside while a job asks (`SkExtractProgress.Session.beginUserQuestion` from
   `FileJobs.kt`'s conflict / error / user-action dialogs).
+  Since `+056` the bar takes **as many lines as its pills need**, up to a number set on the UI
+  page (default 3; beyond it the lines scroll sideways together — `SkQuickLines`), and the size
+  of text with icon and the inner padding of every quick pill (bar, menu, arranging) are set
+  there in percent, both 90 by default (`SkQuickTargets.barLines` / `textPercent` /
+  `paddingPercent`). Since `+057` the bar has no "+" pill: "Add new…" is in the long-press menu
+  of every pill, and only an empty bar shows the dashed "add" pill.
   Since `+052` a share target can carry **a destination inside the app**
   (`skui/SkShareDestination.kt`, a contract with 白い熊 魔法絨毯, open to any sister app): the
   app's exported picker for `shiroikuma.action.PICK_SHARE_DESTINATION` gives an opaque string

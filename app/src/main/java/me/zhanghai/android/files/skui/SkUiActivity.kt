@@ -481,6 +481,23 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.DISK_TEXT, rowL1Px)
         }
 
+        section("save_dialog", R.string.sk_ui_group_save_dialog, R.drawable.save_icon_control_normal_24dp, reach) {
+            addColorRow(SkThemeSlot.SAVE_SURROUND, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_GROUND, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_FRAME, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_TITLE, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_INFO, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_DIVIDER, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_BOX_FRAME, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_FILE_TEXT, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_LABEL, rowL1Px)
+            addTextRow(SkThemeSlot.SAVE_FIELD_TEXT, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_FIELD_FRAME, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ICON_SAVE, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ICON_DIRECTORY, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ICON_NAME, rowL1Px)
+        }
+
         section("old_versions", R.string.sk_ui_group_old_versions, R.drawable.delete_icon_control_normal_24dp, SkThemeSlot.SECTION_WARNING) {
             addColorRow(SkThemeSlot.OLD_GOES, rowL1Px)
             addColorRow(SkThemeSlot.OLD_STAYS, rowL1Px)
@@ -515,6 +532,20 @@ class SkUiActivity : AppActivity() {
                 R.string.sk_ui_quick_bar_shown, SkQuickTargets.isBarShown, rowL1Px,
                 R.string.sk_ui_quick_bar_shown_desc
             ) { SkQuickTargets.isBarShown = it }
+            addSliderRow(
+                R.string.sk_ui_quick_bar_lines, 1, SkQuickTargets.MAX_BAR_LINES,
+                SkQuickTargets.barLines, rowL1Px, R.string.sk_ui_number_format
+            ) { SkQuickTargets.barLines = it }
+            addSliderRow(
+                R.string.sk_ui_quick_text_size, SkQuickTargets.MIN_PERCENT,
+                SkQuickTargets.MAX_PERCENT, SkQuickTargets.textPercent, rowL1Px,
+                R.string.sk_ui_percent_format
+            ) { SkQuickTargets.textPercent = it }
+            addSliderRow(
+                R.string.sk_ui_quick_padding, SkQuickTargets.MIN_PERCENT,
+                SkQuickTargets.MAX_PERCENT, SkQuickTargets.paddingPercent, rowL1Px,
+                R.string.sk_ui_percent_format
+            ) { SkQuickTargets.paddingPercent = it }
             addActionRow(
                 skText(R.string.sk_quick_arrange), skText(R.string.sk_ui_quick_arrange_desc),
                 null, rowL1Px, main = true, opens = true,
@@ -1544,8 +1575,9 @@ class SkUiActivity : AppActivity() {
         max: Int,
         value: Int,
         indent: Int,
+        @StringRes formatRes: Int = R.string.sk_ui_dp_format,
         onChange: (Int) -> Unit
-    ) = addSliderRowText(skText(labelRes), min, max, value, indent, onChange)
+    ) = addSliderRowText(skText(labelRes), min, max, value, indent, formatRes, onChange)
 
     private fun addSliderRowText(
         labelText: SkText,
@@ -1553,6 +1585,7 @@ class SkUiActivity : AppActivity() {
         max: Int,
         value: Int,
         indent: Int,
+        @StringRes formatRes: Int = R.string.sk_ui_dp_format,
         onChange: (Int) -> Unit
     ) {
         if (named(labelText, path = subgroup)) {
@@ -1567,7 +1600,7 @@ class SkUiActivity : AppActivity() {
         val valueView = TextView(this).apply {
             textSize = 14f
             setTextColor(skColor(SkThemeSlot.TEXT_SECONDARY))
-            text = getString(R.string.sk_ui_dp_format, value)
+            text = getString(formatRes, value)
         }
         val seekBar = SeekBar(this).apply {
             this.max = max - min
@@ -1579,7 +1612,7 @@ class SkUiActivity : AppActivity() {
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 val newValue = progress + min
-                valueView.text = getString(R.string.sk_ui_dp_format, newValue)
+                valueView.text = getString(formatRes, newValue)
                 onChange(newValue)
             }
 
