@@ -7,7 +7,7 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
-## Unreleased
+## 1.7.5+2026-10-15.07-33.g93c33396+054 — 2026-12-30
 
 ### 白い熊 書類管理
 

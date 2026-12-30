@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+052`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+054`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -35,9 +35,9 @@ on disk and never leave the device.
 
 ## 🗂 Multi-directory tabs
 
-Keep several directories open at once in a stacked **paper-folder tab bar**. **Drag** a tab to reorder,
-**swipe** the file area to flip between tabs, and **long-press** a tab to pin its directory to your
-favorites. The whole tab set — paths and selection — **survives restarts, reboots and app updates**.
+Keep several directories open at once in a stacked **tab bar** drawn like paper dividers. **Drag** a tab to
+reorder, **swipe** the file area to flip between tabs, and **hold** a tab for its menu: bookmark its
+directory, open a new tab, close this one or all the others. The whole tab set — paths and selection — **survives restarts, reboots and app updates**.
 
 ## 🎨 Black & yellow, themed to the pixel
 
@@ -45,10 +45,12 @@ A pure-**black** background with pure-**yellow** text, icons and borders, everyw
 dialogs, menus, toasts, the image viewer, and the new-item button together with the framed dialog
 it opens. Every button is an outlined **pill**, every switch an outlined pill with a dot, and every
 menu a column of full-width pills whose **icons are coloured by what the row does** — open green,
-write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **143 colour
+write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **156 colour
 roles**, one for every separate thing on screen (picker with swatches + hex), **fonts** (import your
 own `.ttf`/`.otf`, set family/weight/size), icon size and spacing — with live previews, folding
-sections and a chip index you can drag to reorder the page.
+sections and a chip index you can drag to reorder the page. A **search field** finds any setting on
+it, in every language the app offers, and takes you there; **“About this app”** shows exactly which
+build you are running.
 
 ## 📦 Extract, copy, move and pack — with a real progress box
 
@@ -188,7 +190,8 @@ own colours (blue send, yellow move, dim yellow copy). A quick move has **Undo**
 follows it. Long-press a file to select it, long-press it again for the menu.
 
 A share target can even name **one device inside the app**: with 白い熊 魔法絨毯, one tap sends the
-files to the paired PC without asking which device — and any other app can offer its destinations the
+files to the paired PC without asking which device, and the transfer shows in a **small dialog over
+the file list** instead of a second app taking the screen. Any other app can offer its destinations the
 same way.
 
 ## 📤 Share & Termux, your way
