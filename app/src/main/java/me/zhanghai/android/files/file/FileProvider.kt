@@ -51,6 +51,7 @@ import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.provider.linux.syscall.SyscallException
 import me.zhanghai.android.files.util.hasBits
 import me.zhanghai.android.files.util.withoutPenaltyDeathOnNetwork
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -105,7 +106,7 @@ class FileProvider : ContentProvider() {
                 }
                 OpenableColumns.SIZE -> {
                     val size = try {
-                        path.size()
+                        path.skDirectFile?.length() ?: path.size()
                     } catch (e: IOException) {
                         e.printStackTrace()
                         null
@@ -130,7 +131,8 @@ class FileProvider : ContentProvider() {
                 }
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED -> {
                     val lastModified = try {
-                        path.getLastModifiedTime().toMillis()
+                        path.skDirectFile?.lastModified()
+                            ?: path.getLastModifiedTime().toMillis()
                     } catch (e: IOException) {
                         e.printStackTrace()
                         null
@@ -210,6 +212,17 @@ class FileProvider : ContentProvider() {
             throw e.toFileNotFoundException()
         }
     }
+
+    // 白い熊 fork: a file we can read ourselves is asked directly. The provider's attributes go
+    // through the root check, which wants root for everything outside the shared storage, our own
+    // cache included; without root the size came back as null, and an app that trusts it (白い熊
+    // 魔法絨毯) sent 0 bytes of a screenshot's clean copy (SkShotShare).
+    private val Path.skDirectFile: File?
+        get() = if (canOpenDirectly(ParcelFileDescriptor.MODE_READ_ONLY)) {
+            toFile().takeIf { it.isFile }
+        } else {
+            null
+        }
 
     private fun Path.canOpenDirectly(mode: Int): Boolean {
         if (!isLinuxPath) {
