@@ -63,6 +63,10 @@
         <intent>
             <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
         </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
+        </intent>
     </queries>
 
     <!-- Shizuku requires API 24. -->

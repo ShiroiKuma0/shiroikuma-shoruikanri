@@ -30,6 +30,7 @@
 package me.zhanghai.android.files.skui
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -405,7 +406,20 @@ object SkQuickTargets {
             val intent = uris.createSendStreamIntent(cleanMimeTypes)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .setComponent(component)
-            target.destination?.let { intent.putExtra(SkShareDestination.EXTRA_DESTINATION, it) }
+            target.destination?.let { destination ->
+                intent.putExtra(SkShareDestination.EXTRA_DESTINATION, destination)
+                // The app's own transfer dialog, over our screen, when it has one.
+                SkShareDestination.sendActivity(activity, component.packageName, intent.type)
+                    ?.let { sendActivity ->
+                        intent.action = SkShareDestination.ACTION_SEND_TO
+                        intent.component = sendActivity
+                        // The system copies the streams into the clip data for the standard
+                        // send actions only, and the grant goes by the clip data.
+                        intent.clipData = ClipData(
+                            null, arrayOf(intent.type ?: "*/*"), ClipData.Item(uris.first())
+                        ).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+                    }
+            }
             uris.forEach {
                 try {
                     activity.grantUriPermission(
