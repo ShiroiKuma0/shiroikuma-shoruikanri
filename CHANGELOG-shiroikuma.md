@@ -7,6 +7,47 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+057 — 2026-12-30
+
+### 白い熊 書類管理
+
+**“Save file” is a dialog**
+
+- **A framed panel of almost page size** in place of the full-screen list with a bare line at the
+  bottom, whenever an app asks where to save a file (`ACTION_CREATE_DOCUMENT`). On Android 11 and
+  later the app that asked shows dimmed around it.
+- **The head says what is being saved**: a save icon in a ring, “Save file”, the type of the file,
+  and the name and icon of the app it comes from.
+- **“Save in”** holds the drawer, search, sort and view buttons, then the path in a box of its own
+  and the storage bar.
+- **The list has its own frame**, headed by the count of directories and files and a “New
+  directory” pill, which replaces the floating “+”. Directories have solid blue icons; the files
+  that are there already stand back in dim yellow.
+- **The file name is a labelled, framed field**, and **Cancel and Save are pills** side by side,
+  Save the thick, bold one. The panel stays above the keyboard; when room gets short, the head and
+  the storage bar step aside for the list.
+- What the calling app gets back is unchanged, and so is the question before an existing file is
+  replaced. Opening a file or a directory keeps its page.
+- Fourteen new colour roles, in the section “Save file dialog” of the UI page.
+
+**Quick targets**
+
+- **The quick bar takes as many lines as its pills need**, up to a number set on the UI page (1 to
+  8, default 3). Pills that do not fit in that many scroll sideways, all lines together.
+- **The text size of the pills can be set**, 50 to 150 %, and is 10 % smaller by default; the icon
+  in the pill follows it.
+- **The space between a pill’s text and its frame can be set**, 50 to 150 %, and is 10 % smaller by
+  default. Both sizes hold for every quick target pill: the bar, the long-press menu, the arranging
+  screen.
+- **The “+” pill is gone from the bar.** “Add new…” is in the menu of every quick pill (hold it and
+  let go); an empty bar still shows “Add quick target…”.
+
+All new texts are in English and Japanese.
+
+### Upstream Material Files
+
+- Nothing new: still based on `93c33396` (2026-10-15), three commits past `v1.7.5`.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+054 — 2026-12-30
 
 ### 白い熊 書類管理

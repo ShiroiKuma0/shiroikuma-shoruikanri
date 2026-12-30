@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+054`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+057`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -45,7 +45,7 @@ A pure-**black** background with pure-**yellow** text, icons and borders, everyw
 dialogs, menus, toasts, the image viewer, and the new-item button together with the framed dialog
 it opens. Every button is an outlined **pill**, every switch an outlined pill with a dot, and every
 menu a column of full-width pills whose **icons are coloured by what the row does** — open green,
-write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **156 colour
+write blue, share orange, delete red. A dedicated **UI page** lets you retune all of it: **170 colour
 roles**, one for every separate thing on screen (picker with swatches + hex), **fonts** (import your
 own `.ttf`/`.otf`, set family/weight/size), icon size and spacing — with live previews, folding
 sections and a chip index you can drag to reorder the page. A **search field** finds any setting on
@@ -184,7 +184,8 @@ copy** — no EXIF, no XMP, named by its time stamp alone.
 The places you send things to every day become **one-tap targets**: share to one app without the
 chooser, run one Termux script, or **copy or move into a fixed directory**. They sit as a
 **two-column block at the top of the long-press menu** and in a **quick bar of pills under the
-toolbar** — each place with its own targets in its own order, **drag a pill to reorder it**. Every
+toolbar** that grows to **as many lines as it needs** (you set the limit, and the size of the pills) —
+each place with its own targets in its own order, **drag a pill to reorder it**. Every
 target has its own name, icon and colour, with a small badge for its kind, and the kinds have their
 own colours (blue send, yellow move, dim yellow copy). A quick move has **Undo** in the snackbar that
 follows it. Long-press a file to select it, long-press it again for the menu.
@@ -193,6 +194,13 @@ A share target can even name **one device inside the app**: with 白い熊 魔�
 files to the paired PC without asking which device, and the transfer shows in a **small dialog over
 the file list** instead of a second app taking the screen. Any other app can offer its destinations the
 same way.
+
+## 📥 A save dialog worth looking at
+
+When another app asks where to save a file, 書類管理 answers with a **framed, almost page-size
+dialog** over that app: what is being saved and by whom, the path, the list with **directories in
+colour and files standing back**, a **New directory** pill, a clear name field, and Cancel and Save
+where you expect them — on a folded phone and an unfolded one, with the keyboard open or not.
 
 ## 📤 Share & Termux, your way
 
