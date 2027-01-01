@@ -33,6 +33,15 @@ fun KClass<Environment>.createManageAppAllFilesAccessPermissionIntent(packageNam
         Uri.fromParts("package", packageName, null)
     )
 
+/**
+ * 白い熊 fork: the page of this very app; where a phone does not have it, the list of all apps.
+ */
+@RequiresApi(Build.VERSION_CODES.R)
+fun KClass<Environment>.createSkAllFilesAccessIntent(): Intent =
+    createManageAppAllFilesAccessPermissionIntent(application.packageName)
+        .takeIf { it.resolveActivity(packageManager) != null }
+        ?: Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+
 @delegate:RequiresApi(Build.VERSION_CODES.R)
 private val isManageAppAllFilesAccessPermissionIntentResolved: Boolean
     by lazy(LazyThreadSafetyMode.NONE) {

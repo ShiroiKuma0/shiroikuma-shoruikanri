@@ -26,10 +26,10 @@ class ConfirmReplaceFileDialogFragment : AppCompatDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val file = args.file
-        return SkMaterialAlertDialogBuilder(requireContext(), theme)
+        return SkMaterialAlertDialogBuilder(requireContext(), theme, destructive = true)
             .setMessage(getString(R.string.file_replace_message_format, file.name))
-            .setPositiveButton(android.R.string.ok) { _, _ -> listener.replaceFile(file) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.replace) { _, _ -> listener.replaceFile(file) }
+            .setPositiveButton(android.R.string.cancel, null)
             .create()
     }
 

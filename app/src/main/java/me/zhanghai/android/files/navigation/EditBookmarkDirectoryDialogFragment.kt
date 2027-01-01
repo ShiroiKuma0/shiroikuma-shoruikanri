@@ -31,7 +31,7 @@ import me.zhanghai.android.files.util.setTextWithSelection
 
 class EditBookmarkDirectoryDialogFragment : AppCompatDialogFragment() {
     private val openPathLauncher =
-        registerForActivityResult(FileListActivity.OpenDirectoryContract(), ::onOpenPathResult)
+        registerForActivityResult(FileListActivity.OpenDirectoryContract { it.getText(R.string.sk_fd_for_bookmark) }, ::onOpenPathResult)
 
     private val args by args<Args>()
 

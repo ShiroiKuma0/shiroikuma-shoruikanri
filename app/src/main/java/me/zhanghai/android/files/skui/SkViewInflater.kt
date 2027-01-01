@@ -93,11 +93,14 @@ class SkViewInflater : MaterialComponentsViewInflater() {
             }
             val context = button.context
             val isMain = button.id == android.R.id.button1
-            // The confirm button of a dialog that deletes, and any button that says so itself.
+            // The button of a destructive dialog that destroys, which is never the main one, and
+            // any button that says so itself. A dialog whose buttons change what they do says
+            // it with the button's tag.
             val label = button.text?.toString()
-            val isDestructive = (isMain && isDestructiveDialog(context))
-                || label == context.getString(R.string.delete)
-                || label == context.getString(R.string.remove)
+            val isDestructive = button.tag as? Boolean
+                ?: ((button.id == android.R.id.button2 && isDestructiveDialog(context))
+                    || label == context.getString(R.string.delete)
+                    || label == context.getString(R.string.remove))
             val text = skColor(if (isDestructive) SkThemeSlot.DANGER else SkThemeSlot.PILL_TEXT)
             val frame = skColor(if (isDestructive) SkThemeSlot.DANGER else SkThemeSlot.PILL_FRAME)
             val density = context.resources.displayMetrics.density

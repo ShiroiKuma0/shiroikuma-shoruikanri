@@ -6,6 +6,7 @@
 package me.zhanghai.android.files.filelist
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -61,6 +62,8 @@ import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import java.io.IOException
+import java8.nio.file.NoSuchFileException
 import java8.nio.file.Path
 import java8.nio.file.Paths
 import kotlin.math.roundToInt
@@ -72,6 +75,7 @@ import android.widget.FrameLayout
 import me.zhanghai.android.files.skui.SkFilterHead
 import me.zhanghai.android.files.skui.SkFilterModel
 import me.zhanghai.android.files.skui.SkSearchFilters
+import me.zhanghai.android.files.skui.SkTagQuery
 import me.zhanghai.android.files.skui.SkTagsDialog
 import me.zhanghai.android.files.skui.SkTagReportDialog
 import me.zhanghai.android.files.skui.applySkPill
@@ -92,6 +96,7 @@ import me.zhanghai.android.files.file.asMimeTypeOrNull
 import me.zhanghai.android.files.file.extension
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.file.isApk
+import me.zhanghai.android.files.file.loadFileItem
 import me.zhanghai.android.files.file.isAudio
 import me.zhanghai.android.files.file.isImage
 import me.zhanghai.android.files.file.isApksLike
@@ -167,7 +172,7 @@ import me.zhanghai.android.files.util.copyText
 import me.zhanghai.android.files.util.create
 import me.zhanghai.android.files.util.createInstallPackageIntent
 import me.zhanghai.android.files.util.createIntent
-import me.zhanghai.android.files.util.createManageAppAllFilesAccessPermissionIntent
+import me.zhanghai.android.files.util.createSkAllFilesAccessIntent
 import me.zhanghai.android.files.util.createSendStreamIntent
 import me.zhanghai.android.files.util.createViewIntent
 import me.zhanghai.android.files.util.extraPath
@@ -282,6 +287,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             return@DebouncedRunnable
         }
         val query = viewModel.searchViewQuery
+        if (skSaveDialog != null) {
+            skSearchInDialog(query)
+            return@DebouncedRunnable
+        }
         if (query.isEmpty()) {
             return@DebouncedRunnable
         }
@@ -292,7 +301,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         super.onCreate(savedInstanceState)
 
         savedPath = savedInstanceState?.getParcelableSafe<Parcelable>(STATE_SAVED_PATH) as Path?
-        setHasOptionsMenu(true)
+        // 白い熊 fork: the file dialog has a line of tools of its own (SkSaveDialog).
+        setHasOptionsMenu(skFileDialogMode == null)
         // 白い熊 fork: the saved disk-usage scan gives the directories their sizes.
         me.zhanghai.android.files.diskusage.SkDiskUsageStore.warmUp()
     }
@@ -309,29 +319,114 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         savedInstanceState: Bundle?
     ): View {
         binding = Binding.inflate(inflater, container, false)
-        skSaveDialog = if (skIsSaveDialog) createSkSaveDialog() else null
+        skSaveDialog = skFileDialogMode?.let { createSkSaveDialog(it) }
         return skSaveDialog ?: binding.root
     }
 
-    // 白い熊 fork: "Save file" is a dialog of almost page size that stands around the file list
-    // (SkSaveDialog); null everywhere else.
+    // 白い熊 fork: saving a file, opening one and choosing a directory are a dialog of almost page
+    // size that stands around the file list (SkSaveDialog); null everywhere else.
     private var skSaveDialog: SkSaveDialog? = null
 
-    private val skIsSaveDialog: Boolean
-        get() = args.intent.action == Intent.ACTION_CREATE_DOCUMENT
+    private val skFileDialogMode: PickOptions.Mode?
+        get() = when (args.intent.action) {
+            Intent.ACTION_CREATE_DOCUMENT -> PickOptions.Mode.CREATE_FILE
+            Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT -> PickOptions.Mode.OPEN_FILE
+            Intent.ACTION_OPEN_DOCUMENT_TREE -> PickOptions.Mode.OPEN_DIRECTORY
+            else -> null
+        }
 
-    private fun createSkSaveDialog(): SkSaveDialog =
+    private fun createSkSaveDialog(mode: PickOptions.Mode): SkSaveDialog =
         SkSaveDialog(
-            requireContext(), binding.root, binding.appBarLayout, binding.toolbar,
-            binding.overlayToolbar, binding.breadcrumbLayout, binding.skStorageBar,
+            requireContext(), mode, binding.root, binding.appBarLayout, binding.toolbar,
+            binding.breadcrumbLayout, binding.skStorageBar, binding.skSearchFilters,
             binding.contentLayout, binding.swipeRefreshLayout, binding.recyclerView,
             listOf(binding.emptyView as TextView, binding.errorText), binding.speedDialView,
-            binding.bottomCreateFileNameEdit
-        ).apply {
-            onNewDirectory = { showCreateDirectoryDialog() }
-            onCancel = { requireActivity().finish() }
-            onSave = { skSaveFile() }
+            binding.bottomCreateFileNameEdit, SkDialogHost(mode)
+        )
+
+    private inner class SkDialogHost(private val mode: PickOptions.Mode) : SkSaveDialog.Host {
+        override val currentPath: Path
+            get() = viewModel.currentPath
+
+        override fun onOpenDirectory(directory: Path) = navigateTo(directory)
+
+        override fun onOpenPlace(directory: Path) {
+            if (directory != viewModel.currentPath) {
+                navigateToRoot(directory)
+            }
         }
+
+        override fun onTypePath() {
+            SkGoToPathDialogFragment.show(viewModel.currentPath, this@FileListFragment)
+        }
+
+        override fun onTapFile(file: FileItem) {
+            when (mode) {
+                PickOptions.Mode.OPEN_FILE -> {
+                    val isMarked = file in viewModel.selectedFiles
+                    if (!isMarked && viewModel.pickOptions?.allowMultiple != true) {
+                        viewModel.clearSelectedFiles()
+                    }
+                    viewModel.selectFile(file, !isMarked)
+                }
+                // The name is taken; what it is saved over is asked when it is saved.
+                PickOptions.Mode.CREATE_FILE -> setSkSaveFileName(file.name)
+                PickOptions.Mode.OPEN_DIRECTORY -> {}
+            }
+        }
+
+        override fun onMark(files: FileItemSet, isMarked: Boolean) =
+            viewModel.selectFiles(files, isMarked)
+
+        override fun onHiddenChanged() {
+            viewModel.fileListLiveData.value?.let { onFileListChanged(it) }
+        }
+
+        override fun onNewDirectory() = showCreateDirectoryDialog()
+
+        override fun onCancel() = requireActivity().finish()
+
+        override fun onConfirm() {
+            when (mode) {
+                PickOptions.Mode.CREATE_FILE -> skSaveFile()
+                PickOptions.Mode.OPEN_FILE ->
+                    viewModel.selectedFiles.takeIf { it.isNotEmpty() }?.let { pickFiles(it) }
+                PickOptions.Mode.OPEN_DIRECTORY ->
+                    pickPaths(linkedSetOf(viewModel.currentPath))
+            }
+        }
+
+        override fun onBeginSearch() {
+            // Every search begins with the name.
+            viewModel.searchViewQuery = ""
+            viewModel.skSearchRegex = false
+            viewModel.isSearchViewExpanded = true
+            skSaveDialog?.showSearch("", false)
+        }
+
+        override fun onSearch(query: String, isRegex: Boolean) {
+            viewModel.searchViewQuery = query
+            isSkDialogRegex = isRegex
+            debouncedSearchRunnable()
+        }
+
+        override fun onEndSearch() = collapseSearchView()
+    }
+
+    // 白い熊 fork: the search of the file dialog. Without a query the directory is shown.
+    private var isSkDialogRegex = false
+
+    private fun skSearchInDialog(query: String) {
+        if (query.isBlank()) {
+            viewModel.stopSearching()
+            return
+        }
+        // Taken over together with the query, so that nothing is searched in between.
+        viewModel.skSearch(
+            if (isSkDialogRegex || SkTagQuery.divider(query) != null) query else query.trim(),
+            isSkDialogRegex
+        )
+    }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
@@ -386,15 +481,22 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             override fun getSpanSize(position: Int): Int =
                 if (adapter.skIsGroupHeading(position)) layoutManager.spanCount else 1
         }
-        binding.recyclerView.layoutManager = layoutManager
         adapter = FileListAdapter(this)
-        binding.recyclerView.adapter = adapter
-        // 白い熊 fork: configurable separator lines between files.
-        binding.recyclerView.addItemDecoration(skSeparatorDecoration)
-        val fastScroller = ThemedFastScroller.create(binding.recyclerView)
-        binding.recyclerView.setOnApplyWindowInsetsListener(
-            ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
-        )
+        val dialog = skSaveDialog
+        if (dialog != null) {
+            // 白い熊 fork: the file dialog has a list of its own (SkFileDialogList.kt).
+            layoutManager = dialog.layoutManager
+            viewModel.skCountsAllTags = true
+        } else {
+            binding.recyclerView.layoutManager = layoutManager
+            binding.recyclerView.adapter = adapter
+            // 白い熊 fork: configurable separator lines between files.
+            binding.recyclerView.addItemDecoration(skSeparatorDecoration)
+            val fastScroller = ThemedFastScroller.create(binding.recyclerView)
+            binding.recyclerView.setOnApplyWindowInsetsListener(
+                ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
+            )
+        }
         // 白い熊 fork: horizontal swipes in the directory body switch to the adjacent tab,
         // wrapping around at both ends.
         binding.recyclerView.addOnItemTouchListener(object :
@@ -455,6 +557,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         addOnBackPressedCallback(SpeedDialViewOnBackPressedCallback(binding.speedDialView))
         binding.drawerLayout?.let {
             addOnBackPressedCallback(DrawerLayoutOnBackPressedCallback(it))
+        }
+        // 白い熊 fork: Back closes the file dialog, and what is open in it first.
+        skSaveDialog?.let { dialog ->
+            addOnBackPressedCallback(object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!dialog.closeOverlay()) {
+                        requireActivity().finish()
+                    }
+                }
+            })
         }
         // 白い熊 fork: no swipe-to-open for the drawer (it conflicts with the tab-switch
         // swipe); the drawer opens only from the top-left icon. While open, it unlocks so
@@ -534,7 +646,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             // Restore the last visited path after process death.
             savedPath?.let { path = it }
             if (path == null) {
-                path = Settings.FILE_LIST_DEFAULT_DIRECTORY.valueCompat
+                // 白い熊 fork: the file dialog begins where it was used last.
+                path = skFileDialogMode?.let { SkFileDialogPrefs.used().firstOrNull() }
+                    ?: Settings.FILE_LIST_DEFAULT_DIRECTORY.valueCompat
             }
             viewModel.resetTo(path)
             if (pickOptions != null) {
@@ -542,6 +656,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
         }
         viewModel.currentPathLiveData.observe(viewLifecycleOwner) {
+            // 白い熊 fork: a file marked in the "Open file" dialog is one that is seen: marks do
+            // not follow into another directory. (The same path comes again after a rotation.)
+            if (skFileDialogMode == PickOptions.Mode.OPEN_FILE && savedPath != null
+                && savedPath != it) {
+                viewModel.clearSelectedFiles()
+            }
             savedPath = it
             onCurrentPathChanged(it)
         }
@@ -555,7 +675,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         // Live data only calls observeForever() on its sources when it is active, so we have to
         // make view type live data active first (so that it can load its initial value) before we
         // register another observer that needs to get the view type.
-        if (binding.persistentDrawerLayout != null) {
+        if (skSaveDialog != null) {
+            // 白い熊 fork: the file dialog has no drawer; its places are in a menu.
+            binding.persistentDrawerLayout?.closeDrawer(GravityCompat.START, false)
+        } else if (binding.persistentDrawerLayout != null) {
             Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.observe(viewLifecycleOwner) {
                 onPersistentDrawerOpenChanged(it)
             }
@@ -571,6 +694,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         viewModel.fileListLiveData.observe(viewLifecycleOwner) { onFileListChanged(it) }
         setUpSkSearchFilters()
         viewModel.skSearchFacetsLiveData.observe(viewLifecycleOwner) { updateSkSearchChips() }
+        skSaveDialog?.let { dialog ->
+            viewModel.skAllTagsLiveData.observe(viewLifecycleOwner) { dialog.setAllTags(it) }
+            // The screen was turned during a search.
+            if (viewModel.isSearchViewExpanded) {
+                isSkDialogRegex = viewModel.skSearchRegex
+                dialog.showSearch(viewModel.searchViewQuery, isSkDialogRegex)
+            }
+        }
         Settings.FILE_LIST_SHOW_HIDDEN_FILES.observe(viewLifecycleOwner) {
             onShowHiddenFilesChanged(it)
         }
@@ -581,7 +712,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     // 白い熊 fork: apply the skui slot colors and fonts to this screen's chrome.
     private fun applySkUi() {
         appliedSkUiGeneration = SkUi.generation
-        // Around the "Save file" dialog the window stays see-through.
+        // Around the file dialog the window stays see-through.
         if (skSaveDialog == null) {
             requireActivity().window.setBackgroundDrawable(
                 ColorDrawable(skColor(SkThemeSlot.BACKGROUND))
@@ -796,17 +927,33 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val head = binding.skSearchFilters
         if (!searchState.isSearching) {
             head.isVisible = false
+            skSaveDialog?.search?.setError(null)
             return
         }
-        head.setModel(
-            SkSearchFilters.model(
-                requireContext(), viewModel.skSearchFacetsLiveData.value, searchState.chips
-            )
+        val model = SkSearchFilters.model(
+            requireContext(), viewModel.skSearchFacetsLiveData.value, searchState.chips
         )
+        // 白い熊 fork: the file dialog says it under its search field.
+        skSaveDialog?.let {
+            it.search.setError(model.error?.toString())
+            model.error = null
+        }
+        head.setModel(model)
         head.isVisible = true
     }
 
     private fun collapseSearchView() {
+        skSaveDialog?.let {
+            if (viewModel.isSearchViewExpanded) {
+                debouncedSearchRunnable.cancel()
+                viewModel.isSearchViewExpanded = false
+                viewModel.searchViewQuery = ""
+                isSkDialogRegex = false
+                viewModel.stopSearching()
+                it.hideSearch()
+            }
+            return
+        }
         if (this::menuBinding.isInitialized && menuBinding.searchItem.isActionViewExpanded) {
             menuBinding.searchItem.collapseActionView()
         }
@@ -1020,15 +1167,19 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun onFileListChanged(stateful: Stateful<List<FileItem>>) {
-        val files = stateful.value
+        // 白い熊 fork: the file dialog counts what it shows, without the hidden files.
+        val files = stateful.value?.let { skSaveDialog?.visible(it) ?: it }
         val isSearching = viewModel.searchState.isSearching
         val subtitle = when {
             stateful is Failure -> getString(R.string.error)
             stateful is Loading && !isSearching -> getString(R.string.loading)
             else -> getSubtitle(files!!)
         }
-        // 白い熊 fork: in the "Save file" dialog the count heads the list itself.
-        skSaveDialog?.setCount(subtitle) ?: run { binding.toolbar.subtitle = subtitle }
+        // 白い熊 fork: in the file dialog the count heads the list itself; of a search the filters
+        // tell it.
+        skSaveDialog?.setCount(
+            if (isSearching && stateful !is Failure) getString(R.string.sk_fd_results) else subtitle
+        ) ?: run { binding.toolbar.subtitle = subtitle }
         val hasFiles = !files.isNullOrEmpty()
         binding.swipeRefreshLayout.isRefreshing = stateful is Loading && (hasFiles || isSearching)
         binding.progress.fadeToVisibilityUnsafe(stateful is Loading && !(hasFiles || isSearching))
@@ -1049,6 +1200,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         } else {
             // This resets animation as well.
             adapter.clear()
+            skSaveDialog?.clearFiles()
         }
         if (stateful is Success) {
             viewModel.pendingState?.let { layoutManager.onRestoreInstanceState(it) }
@@ -1172,6 +1324,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun updateSpanCount() {
+        if (skSaveDialog != null) {
+            return
+        }
         layoutManager.spanCount = when (effectiveViewType) {
             FileViewType.LIST, FileViewType.COMPACT, FileViewType.COLUMN,
             FileViewType.DETAILED -> 1
@@ -1290,6 +1445,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private fun updateAdapterFileList() {
         var files = viewModel.fileListStateful.value ?: return
+        skSaveDialog?.let {
+            it.setFiles(it.visible(files), viewModel.searchState.isSearching)
+            return
+        }
         if (!Settings.FILE_LIST_SHOW_HIDDEN_FILES.valueCompat) {
             files = files.filterNot { it.isHidden }
         }
@@ -1397,22 +1556,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val title = if (pickOptions == null) {
             getString(R.string.file_list_title)
         } else {
-            val count = if (pickOptions.allowMultiple) Int.MAX_VALUE else 1
             when (pickOptions.mode) {
-                PickOptions.Mode.OPEN_FILE ->
-                    getQuantityString(R.plurals.file_list_title_open_file, count)
+                PickOptions.Mode.OPEN_FILE -> getString(R.string.sk_file_dialog_open_title)
                 PickOptions.Mode.CREATE_FILE -> getString(R.string.file_list_title_create_file)
                 PickOptions.Mode.OPEN_DIRECTORY ->
-                    getQuantityString(R.plurals.file_list_title_open_directory, count)
+                    getString(R.string.sk_file_dialog_directory_title)
             }
         }
         requireActivity().title = title
         skSaveDialog?.let {
-            // The dialog's head carries the title; the bar says what its tools are for.
-            binding.toolbar.title = getString(R.string.sk_save_where)
             if (pickOptions != null) {
-                it.setWhat(
-                    pickOptions.mimeTypes.first(), pickOptions.fileName.orEmpty(),
+                it.setPickOptions(
+                    pickOptions, args.intent.getStringExtra(FileListActivity.EXTRA_SK_PURPOSE),
                     requireActivity().callingPackage
                 )
             }
@@ -1436,6 +1591,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun pickPaths(paths: LinkedHashSet<Path>) {
+        // 白い熊 fork: the file dialog begins here the next time.
+        SkFileDialogPrefs.addUsed(
+            if (viewModel.pickOptions!!.mode == PickOptions.Mode.OPEN_DIRECTORY) {
+                paths.first()
+            } else {
+                paths.first().parent ?: viewModel.currentPath
+            }
+        )
         val intent = Intent().apply {
             val pickOptions = viewModel.pickOptions!!
             if (paths.size == 1) {
@@ -1469,6 +1632,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateOverlayToolbar()
         adapter.replaceSelectedFiles(files)
         updateSkQuickBar()
+        skSaveDialog?.setMarked(files)
     }
 
     // 白い熊 fork: the selection title carries the total size of the selected files after their
@@ -1498,7 +1662,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun updateOverlayToolbar() {
         val files = viewModel.selectedFiles
         val pickOptions = viewModel.pickOptions
-        if (files.isNotEmpty()) {
+        // 白い熊 fork: in the "Open file" dialog the marks and the main pill say what is chosen,
+        // and the tools of the list stay.
+        if (files.isNotEmpty() && pickOptions?.mode != PickOptions.Mode.OPEN_FILE) {
             if (pickOptions != null) {
                 overlayActionMode.title = skSelectionTitle(files)
                 overlayActionMode.setMenuResource(R.menu.file_list_pick)
@@ -1683,14 +1849,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
     }
 
-    private fun confirmReplaceFile(file: FileItem, setFileName: Boolean = true) {
-        if (setFileName) {
-            val fileName = file.name
-            binding.bottomCreateFileNameEdit.setText(fileName)
-            binding.bottomCreateFileNameEdit.setSelection(
-                0, fileName.asFileName().baseName.length
-            )
-        }
+    private fun confirmReplaceFile(file: FileItem) {
         ConfirmReplaceFileDialogFragment.show(file, this)
     }
 
@@ -1767,56 +1926,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun updateBottomToolbar() {
-        // 白い熊 fork: the bottom bar now only hosts pick mode (create file / open directory);
-        // the pending paste moved to the overlay toolbar (see updateOverlayToolbar).
+        // 白い熊 fork: nothing is left in the bottom bar. A pending paste is in the overlay toolbar
+        // (see updateOverlayToolbar), and the file dialog has a foot of its own (SkSaveDialog).
         val pickOptions = viewModel.pickOptions
-        // The "Save file" dialog has a foot of its own (SkSaveDialog).
         if (pickOptions?.mode == PickOptions.Mode.CREATE_FILE) {
             initializeSkSaveFileName(pickOptions)
-            return
         }
-        if (pickOptions != null) {
-            bottomActionMode.setMenuResource(R.menu.file_list_pick_bottom)
-            val menu = bottomActionMode.menu
-            when (pickOptions.mode) {
-                PickOptions.Mode.OPEN_DIRECTORY -> {
-                    val path = viewModel.currentPath
-                    val navigationRoot = NavigationRootMapLiveData.valueCompat[path]
-                    val name = navigationRoot?.getName(requireContext()) ?: path.name
-                    bottomActionMode.title =
-                        getString(R.string.file_list_open_current_directory_format, name)
-                    binding.bottomCreateFileNameEdit.isVisible = false
-                    menu.findItem(R.id.action_open).isVisible = true
-                    menu.findItem(R.id.action_create).isVisible = false
-                }
-                else -> {
-                    if (bottomActionMode.isActive) {
-                        bottomActionMode.finish()
-                    }
-                    return
-                }
-            }
-        } else {
-            if (bottomActionMode.isActive) {
-                bottomActionMode.finish()
-            }
-            return
-        }
-        if (!bottomActionMode.isActive) {
-            bottomActionMode.start(object : ToolbarActionMode.Callback {
-                override fun onToolbarNavigationIconClicked(toolbarActionMode: ToolbarActionMode) {
-                    onBottomToolbarNavigationIconClicked()
-                }
-
-                override fun onToolbarActionModeMenuItemClicked(
-                    toolbarActionMode: ToolbarActionMode,
-                    item: MenuItem
-                ): Boolean = onBottomActionModeMenuItemClicked(item)
-
-                override fun onToolbarActionModeFinished(toolbarActionMode: ToolbarActionMode) {
-                    onBottomActionModeFinished()
-                }
-            })
+        if (bottomActionMode.isActive) {
+            bottomActionMode.finish()
         }
     }
 
@@ -1841,43 +1958,31 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         } else if (fileName.asFileNameOrNull() == null) {
             showToast(R.string.file_list_create_file_name_error_invalid)
         } else {
-            val file = getFileWithName(fileName)
-            if (file != null) {
-                confirmReplaceFile(file, false)
-            } else {
-                val path = viewModel.currentPath.resolve(fileName)
-                pickPaths(linkedSetOf(path))
+            // 白い熊 fork: the file is looked for on the disk and not in the list, which may hold
+            // what a search found, or be still loading.
+            val path = viewModel.currentPath.resolve(fileName)
+            viewLifecycleOwner.lifecycleScope.launch {
+                val file = try {
+                    withContext(Dispatchers.IO) { path.loadFileItem() }
+                } catch (e: NoSuchFileException) {
+                    null
+                } catch (e: IOException) {
+                    // Whatever else is wrong there: what the list says is the next best.
+                    getFileWithName(fileName)
+                }
+                when {
+                    file == null -> pickPaths(linkedSetOf(path))
+                    file.attributes.isDirectory -> showToast(R.string.sk_fd_name_is_directory)
+                    else -> confirmReplaceFile(file)
+                }
             }
         }
     }
 
-    private fun onBottomToolbarNavigationIconClicked() {
-        val pickOptions = viewModel.pickOptions
-        if (pickOptions != null) {
-            requireActivity().finish()
-        } else {
-            bottomActionMode.finish()
-        }
-    }
-
-    private fun onBottomActionModeMenuItemClicked(item: MenuItem): Boolean =
-        when (item.itemId) {
-            R.id.action_open -> {
-                pickPaths(linkedSetOf(viewModel.currentPath))
-                true
-            }
-            R.id.action_paste -> {
-                pasteFiles(currentPath)
-                true
-            }
-            else -> false
-        }
-
-    private fun onBottomActionModeFinished() {
-        val pickOptions = viewModel.pickOptions
-        if (pickOptions == null) {
-            viewModel.clearPasteState()
-        }
+    // 白い熊 fork: a tap on a file that is there takes its name.
+    private fun setSkSaveFileName(fileName: String) {
+        binding.bottomCreateFileNameEdit.setText(fileName)
+        binding.bottomCreateFileNameEdit.setSelection(0, fileName.asFileName().baseName.length)
     }
 
     private fun pasteFiles(targetDirectory: Path) {
@@ -1944,7 +2049,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             } else {
                 when (pickOptions.mode) {
                     PickOptions.Mode.OPEN_FILE -> pickFiles(fileItemSetOf(file))
-                    PickOptions.Mode.CREATE_FILE -> confirmReplaceFile(file)
+                    PickOptions.Mode.CREATE_FILE -> setSkSaveFileName(file.name)
                     PickOptions.Mode.OPEN_DIRECTORY -> {}
                 }
             }
@@ -2377,16 +2482,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             },
             SkAction(
                 getString(R.string.sk_quick_delete_title),
-                R.drawable.delete_icon_control_normal_24dp, SkIconRole.DELETE, opens = true
+                R.drawable.sk_ic_delete, SkIconRole.DELETE, opens = true
             ) {
                 SkMaterialAlertDialogBuilder(activity, destructive = true)
                     .setTitle(R.string.sk_quick_delete_title)
                     .setMessage(R.string.sk_quick_delete_message)
-                    .setPositiveButton(R.string.delete) { _, _ ->
+                    .setNegativeButton(R.string.delete) { _, _ ->
                         SkQuickTargets.delete(target.id)
                         updateSkQuickBar()
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.cancel, null)
                     .show()
             }
         )
@@ -2449,7 +2554,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             return
         }
         if (Environment::class.supportsExternalStorageManager()) {
-            if (!Environment.isExternalStorageManager()) {
+            // 白い熊 fork: once per start by hand; upstream asked again whenever the list came back,
+            // and over the request of another app.
+            val activity = requireActivity() as FileListActivity
+            if (!Environment.isExternalStorageManager() && activity.skMayAskForAllFiles()) {
                 ShowRequestAllFilesAccessRationaleDialogFragment.show(this)
                 viewModel.isStorageAccessRequested = true
             }
@@ -2479,7 +2587,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun requestAllFilesAccess() {
-        requestAllFilesAccessLauncher.launch(Unit)
+        try {
+            requestAllFilesAccessLauncher.launch(Unit)
+        } catch (e: ActivityNotFoundException) {
+            viewModel.isStorageAccessRequested = false
+            showToast(R.string.activity_not_found)
+        }
     }
 
     private fun onRequestAllFilesAccessResult(isGranted: Boolean) {
@@ -2614,7 +2727,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private class RequestAllFilesAccessContract : ActivityResultContract<Unit, Boolean>() {
         @RequiresApi(Build.VERSION_CODES.R)
         override fun createIntent(context: Context, input: Unit): Intent =
-            Environment::class.createManageAppAllFilesAccessPermissionIntent(context.packageName)
+            Environment::class.createSkAllFilesAccessIntent()
 
         @RequiresApi(Build.VERSION_CODES.R)
         override fun parseResult(resultCode: Int, intent: Intent?): Boolean =

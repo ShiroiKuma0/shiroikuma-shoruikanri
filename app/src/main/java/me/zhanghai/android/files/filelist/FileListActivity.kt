@@ -74,13 +74,10 @@ class FileListActivity : AppActivity() {
                 else -> false
             }
 
-    private val isSaveDialog: Boolean
-        get() = intent.action == Intent.ACTION_CREATE_DOCUMENT
-
-    // "Save file" is a dialog (SkSaveDialog): the window is see-through, so the app that asked
-    // shows around it (Android 11 and later; before it the surround is plain), and the dialog
-    // takes the insets of the bars and the keyboard itself.
-    private fun setUpSaveDialogWindow() {
+    // Saving a file, opening one and choosing a directory are a dialog (SkSaveDialog): the window
+    // is see-through, so the app that asked shows around it (Android 11 and later; before it the
+    // surround is plain), and the dialog takes the insets of the bars and the keyboard itself.
+    private fun setUpFileDialogWindow() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             setTranslucent(true)
         }
@@ -111,8 +108,8 @@ class FileListActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (isSaveDialog) {
-            setUpSaveDialogWindow()
+        if (isInPickMode) {
+            setUpFileDialogWindow()
         }
         setContentView(R.layout.sk_file_list_activity)
         onBackPressedDispatcher.addCallback(this, closeTabOnBackPressedCallback)
@@ -120,6 +117,8 @@ class FileListActivity : AppActivity() {
         // bookmark is renamed (or added/removed) while its tab sits open.
         Settings.BOOKMARK_DIRECTORIES.observe(this) { notifyTabStrip() }
 
+        hasAskedForAllFiles =
+            savedInstanceState?.getBoolean(STATE_SK_ASKED_FOR_ALL_FILES) ?: false
         if (savedInstanceState == null) {
             // Restore the persisted tab set on a cold start (survives reboots and app
             // updates); an explicit intent (e.g. a VIEW of a directory) opens on top of it.
@@ -149,9 +148,30 @@ class FileListActivity : AppActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
+        outState.putBoolean(STATE_SK_ASKED_FOR_ALL_FILES, hasAskedForAllFiles)
         outState.putState(
             State(tabs.map { it.toTabState() }, selectedTabIndex, nextTabId)
         )
+    }
+
+    // 白い熊 fork: the file dialog takes any width as it is, and keeps the typed name, the search
+    // and the marks that way.
+    override val skRefitsInPlace: Boolean
+        get() = isInPickMode
+
+    private var hasAskedForAllFiles = false
+
+    /**
+     * 白い熊 fork: whether to ask for the access to all files now — once per start, whatever the
+     * tab, and only when the app was started by hand, never over the request of another app.
+     * Counts as asked from then on.
+     */
+    fun skMayAskForAllFiles(): Boolean {
+        if (hasAskedForAllFiles || intent.action != Intent.ACTION_MAIN) {
+            return false
+        }
+        hasAskedForAllFiles = true
+        return true
     }
 
     private fun TabInfo.toTabState(): TabState =
@@ -402,6 +422,11 @@ class FileListActivity : AppActivity() {
     ) : ParcelableState
 
     companion object {
+        private const val STATE_SK_ASKED_FOR_ALL_FILES = "sk_asked_for_all_files"
+
+        // 白い熊 fork: what the file or directory is for, told under the title of the file dialog.
+        const val EXTRA_SK_PURPOSE = "me.zhanghai.android.files.extra.SK_PURPOSE"
+
         fun createViewIntent(path: Path): Intent =
             FileListActivity::class.createIntent()
                 .setAction(Intent.ACTION_VIEW)
@@ -413,13 +438,16 @@ class FileListActivity : AppActivity() {
             ParcelValueSettingLiveData(R.string.sk_pref_key_open_tabs, null)
     }
 
-    class OpenFileContract : ActivityResultContract<List<MimeType>, Path?>() {
+    class OpenFileContract(
+        private val purpose: ((Context) -> CharSequence?)? = null
+    ) : ActivityResultContract<List<MimeType>, Path?>() {
         override fun createIntent(context: Context, input: List<MimeType>): Intent =
             FileListActivity::class.createIntent()
                 .setAction(Intent.ACTION_OPEN_DOCUMENT)
                 .setType(MimeType.ANY.value)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_MIME_TYPES, input.map { it.value }.toTypedArray())
+                .putExtra(EXTRA_SK_PURPOSE, purpose?.invoke(context)?.toString())
 
         override fun parseResult(resultCode: Int, intent: Intent?): Path? =
             if (resultCode == RESULT_OK) intent?.extraPath else null
@@ -443,10 +471,13 @@ class FileListActivity : AppActivity() {
             if (resultCode == RESULT_OK) intent?.extraPath else null
     }
 
-    class OpenDirectoryContract : ActivityResultContract<Path?, Path?>() {
+    class OpenDirectoryContract(
+        private val purpose: ((Context) -> CharSequence?)? = null
+    ) : ActivityResultContract<Path?, Path?>() {
         override fun createIntent(context: Context, input: Path?): Intent =
             FileListActivity::class.createIntent()
                 .setAction(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .putExtra(EXTRA_SK_PURPOSE, purpose?.invoke(context)?.toString())
                 .apply { input?.let { extraPath = it } }
 
         override fun parseResult(resultCode: Int, intent: Intent?): Path? =

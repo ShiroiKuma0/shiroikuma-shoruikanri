@@ -12,8 +12,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import me.zhanghai.android.files.R
 
 /**
- * @param destructive the dialog confirms a deletion: its main button is drawn in the danger
- * role, still an unfilled pill.
+ * @param destructive the dialog confirms something that destroys (deletes, replaces, discards).
+ * **The button that destroys is the negative one**: a thin pill in the danger role, left of the
+ * positive one, which is always the safe way out (Cancel, Skip, Keep editing) and the main pill.
  */
 class SkMaterialAlertDialogBuilder @JvmOverloads constructor(
     context: Context,
@@ -48,6 +49,10 @@ class SkMaterialAlertDialogBuilder @JvmOverloads constructor(
     // Hints, text fields, sliders and waiting rings in their roles.
     override fun create(): AlertDialog =
         super.create().also { SkWindowWatch.watch(it.window) }
+
+    // A dialog shown like this is no fragment: folding the phone is not to close it.
+    override fun show(): AlertDialog =
+        super.show().also { SkFold.hold(context, it) }
 
     companion object {
         private const val VERTICAL_INSET_DP = 16

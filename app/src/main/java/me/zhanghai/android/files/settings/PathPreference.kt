@@ -24,7 +24,7 @@ import me.zhanghai.android.files.util.startActivityForResultSafe
 import me.zhanghai.android.files.util.valueCompat
 
 abstract class PathPreference : Preference, PreferenceActivityResultListener {
-    private val openPathContract = FileListActivity.OpenDirectoryContract()
+    private val openPathContract = FileListActivity.OpenDirectoryContract { title }
 
     var path: Path = persistedPath
         set(value) {

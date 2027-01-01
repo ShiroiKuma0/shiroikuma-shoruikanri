@@ -72,6 +72,10 @@ private val storageItems: List<NavigationItem>
         }
 
 private abstract class PathItem(val path: Path) : NavigationItem() {
+    // 白い熊 fork: for the places of the file dialog.
+    val skPlaceIconRes: Int
+        get() = iconRes ?: R.drawable.sk_ic_directory
+
     override fun isChecked(listener: Listener): Boolean = listener.currentPath == path
 
     override fun onClick(listener: Listener) {
@@ -480,3 +484,29 @@ private class ExitAppItem : MenuItem(
         listener.exitApp()
     }
 }
+
+/** 白い熊 fork: a place the file dialog can go to (SkSaveDialog), which has no drawer. */
+class SkPlace(val path: Path, val name: String, @DrawableRes val iconRes: Int) {
+    fun holds(directory: Path): Boolean =
+        try {
+            directory.startsWith(path)
+        } catch (e: Exception) {
+            // Of another file system.
+            false
+        }
+}
+
+/** The phone's own storage, cards and sticks, and the network storages. */
+fun skStoragePlaces(context: Context): List<SkPlace> {
+    val volumes = if (Environment::class.supportsExternalStorageManager()) {
+        storageVolumeItems
+    } else {
+        emptyList()
+    }
+    return (storageItems + volumes).filterIsInstance<PathItem>()
+        .map { SkPlace(it.path, it.getTitle(context), it.skPlaceIconRes) }
+}
+
+fun skBookmarkPlaces(): List<SkPlace> =
+    Settings.BOOKMARK_DIRECTORIES.valueCompat
+        .map { SkPlace(it.path, it.name, R.drawable.sk_ic_bookmark) }

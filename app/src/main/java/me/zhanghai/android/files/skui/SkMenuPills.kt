@@ -50,7 +50,7 @@ object SkMenuPills {
         R.id.action_cut to Row(SkIconRole.WRITE, icon = R.drawable.cut_icon_control_normal_24dp),
         R.id.action_copy to Row(SkIconRole.SHARE, icon = R.drawable.copy_icon_control_normal_24dp),
         R.id.action_delete to
-            Row(SkIconRole.DELETE, true, R.drawable.delete_icon_control_normal_24dp),
+            Row(SkIconRole.DELETE, true, R.drawable.sk_ic_delete),
         R.id.action_rename to Row(SkIconRole.WRITE, true, R.drawable.sk_ic_edit),
         R.id.action_extract to
             Row(SkIconRole.OPEN, icon = R.drawable.extract_icon_control_normal_24dp),
@@ -79,7 +79,7 @@ object SkMenuPills {
         R.id.action_sk_show_system_apps to Row(SkIconRole.VIEW, icon = R.drawable.sk_ic_apps),
         R.id.action_sk_disk_usage to Row(SkIconRole.VIEW, true, R.drawable.sk_ic_disk_usage),
         R.id.action_sk_clean_old_versions to
-            Row(SkIconRole.DELETE, true, R.drawable.delete_icon_control_normal_24dp),
+            Row(SkIconRole.DELETE, true, R.drawable.sk_ic_delete),
         // the disk-usage screen
         R.id.action_sk_du_rescan to Row(SkIconRole.OPEN, icon = R.drawable.sk_ic_refresh),
         R.id.action_sk_du_sort to Row(SkIconRole.VIEW, true, R.drawable.sort_icon_control_normal_24dp),

@@ -175,19 +175,29 @@ class SkOpenWithDialog(
             others = resolveInfos.drop(1)
         }
         // Two columns of equal pills where the screen is wide, one column where it is not.
-        val columns = if (activity.resources.configuration.screenWidthDp >= 600) 2 else 1
-        others.chunked(columns).forEach { chunk ->
-            val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-            for (index in 0 until columns) {
-                val cell = chunk.getOrNull(index)?.let { appPill(it) } ?: View(activity)
-                line.addView(
-                    cell, LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                    ).apply { if (index > 0) marginStart = dp(6) }
-                )
+        val grid = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        holder.addView(
+            grid, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        fun fillGrid() {
+            grid.removeAllViews()
+            val columns = if (activity.resources.configuration.screenWidthDp >= 600) 2 else 1
+            others.chunked(columns).forEach { chunk ->
+                val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                for (index in 0 until columns) {
+                    val cell = chunk.getOrNull(index)?.let { appPill(it) } ?: View(activity)
+                    line.addView(
+                        cell, LinearLayout.LayoutParams(
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                        ).apply { if (index > 0) marginStart = dp(6) }
+                    )
+                }
+                grid.addView(line, fullWidth())
             }
-            holder.addView(line, fullWidth())
         }
+        fillGrid()
 
         // Open as — pick another type and choose among its handlers instead.
         holder.addView(divider(), fullWidth(8, 8))
@@ -216,6 +226,8 @@ class SkOpenWithDialog(
         }
         dialog = builder.create()
         dialog.show()
+        SkFold.hold(activity, dialog)
+        SkFold.onRefit(activity, dialog) { fillGrid() }
     }
 
     private fun divider(): View =

@@ -85,8 +85,8 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
         val dialog = SkMaterialAlertDialogBuilder(context, destructive = true)
             .setTitle(R.string.sk_old_versions_title)
             .setView(root)
-            .setPositiveButton(R.string.delete) { _, _ -> deleteTicked() }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.delete) { _, _ -> deleteTicked() }
+            .setPositiveButton(android.R.string.cancel, null)
             .create()
         // The size is set before the dialog is first shown, and the panels between the window
         // and our view are stretched before the first layout: set later, the dialog first shows
@@ -160,7 +160,7 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        goesView = summaryPill(context, R.drawable.delete_icon_control_normal_24dp, goes)
+        goesView = summaryPill(context, R.drawable.sk_ic_delete, goes)
         staysView = summaryPill(context, R.drawable.sk_ic_shield, stays)
         pills.addView(goesView)
         pills.addView(staysView, LinearLayout.LayoutParams(
@@ -363,7 +363,7 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
         val dot = FrameLayout(context)
         val icon = ImageView(context).apply {
             setImageResource(
-                if (isKept) R.drawable.sk_ic_shield else R.drawable.delete_icon_control_normal_24dp
+                if (isKept) R.drawable.sk_ic_shield else R.drawable.sk_ic_delete
             )
         }
         dot.addView(icon, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
@@ -487,7 +487,7 @@ class SkOldVersionsDialogFragment : AppCompatDialogFragment() {
         selectAll.isChecked = kept.isEmpty()
         updatingSwitch = false
         refreshers.forEach { it() }
-        (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+        (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
             text = resources.getQuantityString(
                 R.plurals.sk_old_versions_delete_format, ticked.size, ticked.size
             )

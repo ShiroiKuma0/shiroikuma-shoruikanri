@@ -46,7 +46,7 @@ abstract class NameDialogFragment : AppCompatDialogFragment() {
                 binding.nameEdit.setOnEditorConfirmActionListener { onOk() }
                 setView(binding.root)
             }
-            .setPositiveButton(android.R.string.ok, null)
+            .setPositiveButton(skConfirmRes, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
             .apply {
@@ -61,6 +61,10 @@ abstract class NameDialogFragment : AppCompatDialogFragment() {
     protected abstract val titleRes: Int
 
     protected open val initialName: String? = null
+
+    // 白い熊 fork: a button says what it does.
+    @get:StringRes
+    protected open val skConfirmRes: Int = android.R.string.ok
 
     protected open fun onInflateBinding(inflater: LayoutInflater): Binding =
         Binding.inflate(inflater)

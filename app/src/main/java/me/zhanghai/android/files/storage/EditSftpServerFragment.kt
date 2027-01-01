@@ -44,7 +44,7 @@ import java.net.URI
 
 class EditSftpServerFragment : Fragment() {
     private val openPrivateKeyFileLauncher = registerForActivityResult(
-        FileListActivity.OpenFileContract(), this::onOpenPrivateKeyFileResult
+        FileListActivity.OpenFileContract { it.getText(R.string.sk_fd_for_private_key) }, this::onOpenPrivateKeyFileResult
     )
 
     private val args by args<Args>()

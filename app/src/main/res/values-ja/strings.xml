@@ -246,7 +246,7 @@
         <item quantity="other">フォルダを選択</item>
     </plurals>
     <plurals name="file_list_subtitle_directory_count_format">
-        <item quantity="other">フォルダ %1$,d 件</item>
+        <item quantity="other">ディレクトリ %1$,d 件</item>
     </plurals>
     <plurals name="file_list_subtitle_file_count_format">
         <item quantity="other">ファイル %1$,d 件</item>

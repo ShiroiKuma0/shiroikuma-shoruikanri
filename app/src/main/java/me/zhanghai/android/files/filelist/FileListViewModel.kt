@@ -66,14 +66,23 @@ class FileListViewModel : ViewModel() {
 
     // 白い熊 fork: whether the query is read as one regular expression, the chips that
     // narrow what was found, and what the chips have to show (SkSearchSession).
-    var skSearchRegex = false
+    private var _skSearchRegex = false
+    var skSearchRegex: Boolean
+        get() = _skSearchRegex
         set(value) {
-            if (field == value) {
+            if (_skSearchRegex == value) {
                 return
             }
-            field = value
+            _skSearchRegex = value
             skSearchAgain()
         }
+
+    /** A query and how it is read, both at once: the search of the file dialog. */
+    fun skSearch(query: String, isRegex: Boolean) {
+        // Not through the setter, which would look for the old query again.
+        _skSearchRegex = isRegex
+        search(query)
+    }
 
     var skSearchChips: Set<String> = emptySet()
         private set
@@ -107,9 +116,15 @@ class FileListViewModel : ViewModel() {
     private val _skSearchFacetsLiveData = MutableLiveData<SkSearchFacets?>(null)
     val skSearchFacetsLiveData: LiveData<SkSearchFacets?> = _skSearchFacetsLiveData
 
+    // 白い熊 fork: the tags of all names under the searched directory, for the tag help of the
+    // file dialog, which asks for them.
+    var skCountsAllTags = false
+    private val _skAllTagsLiveData = MutableLiveData<SkAllTags?>(null)
+    val skAllTagsLiveData: LiveData<SkAllTags?> = _skAllTagsLiveData
+
     private val _fileListLiveData = FileListSwitchMapLiveData(
         currentPathLiveData, _searchStateLiveData, _skSearchFacetsLiveData
-    )
+    ) { if (skCountsAllTags) _skAllTagsLiveData else null }
     val fileListLiveData: LiveData<Stateful<List<FileItem>>>
         get() = _fileListLiveData
     val fileListStateful: Stateful<List<FileItem>>
@@ -293,7 +308,8 @@ class FileListViewModel : ViewModel() {
     private class FileListSwitchMapLiveData(
         private val pathLiveData: LiveData<Path>,
         private val searchStateLiveData: LiveData<SearchState>,
-        private val skSearchFacetsLiveData: MutableLiveData<SkSearchFacets?>
+        private val skSearchFacetsLiveData: MutableLiveData<SkSearchFacets?>,
+        private val skAllTagsLiveData: () -> MutableLiveData<SkAllTags?>?
     ) : MediatorLiveData<Stateful<List<FileItem>>>(), Closeable {
         private var liveData: CloseableLiveData<Stateful<List<FileItem>>>? = null
 
@@ -315,7 +331,7 @@ class FileListViewModel : ViewModel() {
             val searchState = searchStateLiveData.valueCompat
             val liveData = if (searchState.isSearching) {
                 val session = skSearchSession?.takeIf { it.root == path }
-                    ?: SkSearchSession(path) { skSearchFacetsLiveData.postValue(it) }.also {
+                    ?: createSkSearchSession(path).also {
                         skSearchSession?.close()
                         skSearchSession = it
                     }
@@ -331,6 +347,14 @@ class FileListViewModel : ViewModel() {
             }
             this.liveData = liveData
             addSource(liveData) { value = it }
+        }
+
+        private fun createSkSearchSession(path: Path): SkSearchSession {
+            val allTagsLiveData = skAllTagsLiveData()
+            allTagsLiveData?.value = null
+            return SkSearchSession(
+                path, allTagsLiveData?.let { liveData -> { liveData.postValue(it) } }
+            ) { skSearchFacetsLiveData.postValue(it) }
         }
 
         fun reload() {

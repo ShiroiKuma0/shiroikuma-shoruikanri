@@ -242,6 +242,15 @@ private const val PANEL_RADIUS_DP = 14f
 private fun withAlpha(@ColorInt ink: Int, factor: Float): Int =
     (ink and 0x00FFFFFF) or (Math.round(Color.alpha(ink) * factor) shl 24)
 
+/** The frame of a filter outside of a [SkFilterHead]: thin when off; thick and glowing when on. */
+internal fun skFilterFrame(density: Float, @ColorInt ink: Int, on: Boolean): Drawable {
+    val glow = SkFilterPrefs.measure(SkFilterMeasure.GLOW) * density
+    val width = (if (on) SK_PILL_MAIN_STROKE_DP else SK_PILL_STROKE_DP) * density
+    return SkGlowFrame(
+        ink, width, -1f, glow + (SK_PILL_MAIN_STROKE_DP * density - width) / 2f, if (on) glow else 0f
+    )
+}
+
 /**
  * The frame of a chip, token, round button or panel: an outline, never a fill, with the
  * soft glow of a chosen filter. The outline is drawn inset by [pad], so a chip that lights
@@ -571,7 +580,8 @@ class SkFilterHead @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private var model: SkFilterModel? = null
-    private var isOpen = false
+    var isOpen = false
+        private set
     private var isWide = false
     // The open fold-under is out of sight because the list was scrolled down.
     private var isScrolledAway = false

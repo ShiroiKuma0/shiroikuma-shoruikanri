@@ -7,7 +7,13 @@ package me.zhanghai.android.files.filelist
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Menu
 import android.view.View
@@ -25,17 +31,10 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
 import coil.load
+import java.util.Locale
 import java8.nio.file.Path
 import me.zhanghai.android.fastscroll.PopupTextProvider
 import me.zhanghai.android.files.R
-import android.graphics.Typeface
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
-import me.zhanghai.android.files.file.asMimeType
-import me.zhanghai.android.files.skui.SkTagStore
-import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.coil.AppIconPackageName
 import me.zhanghai.android.files.compat.foregroundCompat
 import me.zhanghai.android.files.compat.getDrawableCompat
@@ -44,27 +43,29 @@ import me.zhanghai.android.files.databinding.FileItemGridBinding
 import me.zhanghai.android.files.databinding.FileItemListBinding
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.asFileSize
+import me.zhanghai.android.files.file.asMimeType
 import me.zhanghai.android.files.file.fileSize
 import me.zhanghai.android.files.file.formatShort
 import me.zhanghai.android.files.file.iconRes
 import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.file.isApkBundle
 import me.zhanghai.android.files.file.isImage
-import me.zhanghai.android.files.provider.linux.isLinuxPath
-import me.zhanghai.android.files.skui.SkApkRoute
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.common.PosixFileAttributes
 import me.zhanghai.android.files.provider.common.isEncrypted
 import me.zhanghai.android.files.provider.common.toModeString
+import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
+import me.zhanghai.android.files.skui.SkApkRoute
 import me.zhanghai.android.files.skui.SkGridEffective
+import me.zhanghai.android.files.skui.SkGridName
 import me.zhanghai.android.files.skui.SkQuickMenuBlock
 import me.zhanghai.android.files.skui.SkQuickPlace
 import me.zhanghai.android.files.skui.SkQuickTarget
 import me.zhanghai.android.files.skui.SkQuickTargets
 import me.zhanghai.android.files.skui.SkShotBadge
 import me.zhanghai.android.files.skui.SkShots
-import me.zhanghai.android.files.skui.SkGridName
+import me.zhanghai.android.files.skui.SkTagStore
 import me.zhanghai.android.files.skui.SkThemeSlot
 import me.zhanghai.android.files.skui.SkUi
 import me.zhanghai.android.files.skui.applySkSlot
@@ -75,8 +76,8 @@ import me.zhanghai.android.files.ui.CheckableForegroundLinearLayout
 import me.zhanghai.android.files.ui.CheckableItemBackground
 import me.zhanghai.android.files.util.isMaterial3Theme
 import me.zhanghai.android.files.util.layoutInflater
+import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.valueCompat
-import java.util.Locale
 
 class FileListAdapter(
     private val listener: Listener
@@ -180,7 +181,8 @@ class FileListAdapter(
             PickOptions.Mode.OPEN_FILE, PickOptions.Mode.CREATE_FILE ->
                 !file.attributes.isDirectory &&
                     pickOptions.mimeTypes.any { it.match(file.mimeType) }
-            PickOptions.Mode.OPEN_DIRECTORY -> file.attributes.isDirectory
+            // 白い熊 fork: the directory that is open is taken, none is marked in the list.
+            PickOptions.Mode.OPEN_DIRECTORY -> false
         }
     }
 
@@ -618,19 +620,6 @@ class FileListAdapter(
         )
         holder.descriptionText?.applySkSlot(SkThemeSlot.FILE_DESCRIPTION)
         holder.iconImage.imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.FILE_ICONS))
-        // 白い熊 fork: in the "Save file" dialog the directories are what is chosen; the files
-        // only show what is there already.
-        val isSaveDialog = pickOptions?.mode == PickOptions.Mode.CREATE_FILE
-        if (isSaveDialog) {
-            if (isDirectory) {
-                holder.iconImage.imageTintList =
-                    ColorStateList.valueOf(skColor(SkThemeSlot.SAVE_ICON_DIRECTORY))
-            } else {
-                val fileColor = skColor(SkThemeSlot.SAVE_FILE_TEXT)
-                holder.nameText.setTextColor(fileColor)
-                holder.descriptionText?.setTextColor(fileColor)
-            }
-        }
         // 白い熊 fork: grid style — text size, image dimensions and paddings, with
         // per-directory overrides (see SkGridStyles).
         if (viewType == FileViewType.GRID) {
@@ -735,9 +724,7 @@ class FileListAdapter(
         val iconRes = file.mimeType.iconRes
         holder.iconImage.apply {
             isVisible = true
-            setImageResource(
-                if (isSaveDialog && isDirectory) R.drawable.sk_ic_directory else iconRes
-            )
+            setImageResource(iconRes)
         }
         holder.directoryThumbnailImage?.isVisible = isDirectory
         holder.thumbnailOutlineView?.isVisible = !isDirectory

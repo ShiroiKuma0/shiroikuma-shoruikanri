@@ -12,6 +12,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
@@ -35,10 +36,12 @@ import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.settings.SettingsActivity
 import me.zhanghai.android.files.util.createIntent
+import me.zhanghai.android.files.util.createSkAllFilesAccessIntent
 import me.zhanghai.android.files.util.createViewIntent
 import me.zhanghai.android.files.util.primaryText
 import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.startActivitySafe
+import me.zhanghai.android.files.util.supportsExternalStorageManager
 import me.zhanghai.android.files.util.valueCompat
 
 // The kxkb indent ladder: section heading 36, sub-heading 54, level-1 rows 72,
@@ -98,14 +101,14 @@ class SkUiActivity : AppActivity() {
     private var eximportSheet: SkEximportSheet? = null
 
     private val eximportDirLauncher =
-        registerForActivityResult(FileListActivity.OpenDirectoryContract()) { path ->
+        registerForActivityResult(FileListActivity.OpenDirectoryContract { it.getText(R.string.sk_fd_for_export) }) { path ->
             path?.let { eximportSheet?.onDirectoryPicked(it) }
         }
 
     // The tag list is chosen in our own picker (白い熊: a file selector, not a field to
     // type in).
     private val tagListLauncher =
-        registerForActivityResult(FileListActivity.OpenFileContract()) { path ->
+        registerForActivityResult(FileListActivity.OpenFileContract { it.getText(R.string.sk_fd_for_tag_list) }) { path ->
             if (path != null) {
                 if (path.isLinuxPath) {
                     SkTagStore.path = path.toString()
@@ -117,7 +120,7 @@ class SkUiActivity : AppActivity() {
         }
 
     private val eximportFileLauncher =
-        registerForActivityResult(FileListActivity.OpenFileContract()) { path ->
+        registerForActivityResult(FileListActivity.OpenFileContract { it.getText(R.string.sk_fd_for_import) }) { path ->
             path?.let { eximportSheet?.onImportFilePicked(it) }
         }
 
@@ -464,6 +467,7 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.TAB_UNSELECTED, rowL1Px)
             addColorRow(SkThemeSlot.TAB_FRAME, rowL1Px)
             addColorRow(SkThemeSlot.TAB_BUTTONS, rowL1Px)
+            addColorRow(SkThemeSlot.TAB_CLOSE, rowL1Px)
         }
 
         section("extract_progress", R.string.sk_ui_group_extract_progress, R.drawable.extract_icon_control_normal_24dp, reach) {
@@ -482,6 +486,20 @@ class SkUiActivity : AppActivity() {
         }
 
         section("save_dialog", R.string.sk_ui_group_save_dialog, R.drawable.save_icon_control_normal_24dp, reach) {
+            // The page is built anew when it comes back from the system's, so the state is right.
+            if (Environment::class.supportsExternalStorageManager()) {
+                addValueRow(
+                    R.string.sk_all_files_title,
+                    getString(
+                        if (Environment.isExternalStorageManager()) {
+                            R.string.sk_all_files_granted
+                        } else {
+                            R.string.sk_all_files_not_granted
+                        }
+                    ),
+                    rowL1Px
+                ) { startActivitySafe(Environment::class.createSkAllFilesAccessIntent()) }
+            }
             addColorRow(SkThemeSlot.SAVE_SURROUND, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_GROUND, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_FRAME, rowL1Px)
@@ -490,15 +508,23 @@ class SkUiActivity : AppActivity() {
             addColorRow(SkThemeSlot.SAVE_DIVIDER, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_BOX_FRAME, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_FILE_TEXT, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_MARK, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_LABEL, rowL1Px)
             addTextRow(SkThemeSlot.SAVE_FIELD_TEXT, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_FIELD_FRAME, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_ICON_SAVE, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ICON_OPEN, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_ICON_DIRECTORY, rowL1Px)
             addColorRow(SkThemeSlot.SAVE_ICON_NAME, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_TOOL, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ROW_LINE, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_GRIP, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_SIGN_NAME, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_SIGN_REGEX, rowL1Px)
+            addColorRow(SkThemeSlot.SAVE_ICON_HELP, rowL1Px)
         }
 
-        section("old_versions", R.string.sk_ui_group_old_versions, R.drawable.delete_icon_control_normal_24dp, SkThemeSlot.SECTION_WARNING) {
+        section("old_versions", R.string.sk_ui_group_old_versions, R.drawable.sk_ic_delete, SkThemeSlot.SECTION_WARNING) {
             addColorRow(SkThemeSlot.OLD_GOES, rowL1Px)
             addColorRow(SkThemeSlot.OLD_STAYS, rowL1Px)
             addColorRow(SkThemeSlot.OLD_VERSION, rowL1Px)
@@ -614,11 +640,11 @@ class SkUiActivity : AppActivity() {
                 SkMaterialAlertDialogBuilder(this, destructive = true)
                     .setTitle(R.string.sk_ui_reset_all_colors)
                     .setMessage(R.string.sk_ui_reset_all_colors_message)
-                    .setPositiveButton(R.string.sk_ui_reset_all_colors) { _, _ ->
+                    .setNegativeButton(R.string.sk_ui_reset_all_colors) { _, _ ->
                         SkUi.clearAllColorOverrides()
                         buildRows()
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.cancel, null)
                     .show()
             }
         }
@@ -1434,15 +1460,15 @@ class SkUiActivity : AppActivity() {
     }
 
     private fun confirmRegenerateToken(valueView: TextView) {
-        SkMaterialAlertDialogBuilder(this)
+        SkMaterialAlertDialogBuilder(this, destructive = true)
             .setTitle(R.string.sk_automation_token_regenerate)
             .setMessage(R.string.sk_automation_token_regenerate_message)
-            .setPositiveButton(R.string.sk_automation_token_regenerate) { _, _ ->
+            .setNegativeButton(R.string.sk_automation_token_regenerate) { _, _ ->
                 SkAutomation.regenerateToken()
                 valueView.text = SkAutomation.abbreviatedToken()
                 showToast(R.string.sk_automation_token_regenerated)
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.cancel, null)
             .show()
     }
 

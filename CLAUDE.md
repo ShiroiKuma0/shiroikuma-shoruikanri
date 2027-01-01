@@ -103,8 +103,58 @@ Nothing open. (Dual-pane mode was dropped by 白い熊 on 2026-11-14.)
   takes all insets, the keyboard's included, and hands the list **insets of nothing, not consumed
   ones** (the bar layouts wait to be told). On a low screen or with the keyboard open the head
   and the storage bar step aside. Roles `SAVE_*` (UI page section "save_dialog"). What the
-  caller gets back is upstream's `pickPaths`, unchanged. Opening a file or a directory keeps the
-  old page.
+  caller gets back is upstream's `pickPaths`, unchanged. Since `+064`
+  the same dialog serves **all of pick mode** (`SkSaveDialog` takes the `PickOptions.Mode`):
+  opening a file (a tap marks, "Open" hands over, several where the caller allows it; marks do
+  not follow into another directory) and choosing a directory ("Use this directory" takes the
+  open one). It is the model for the sister apps, each of which has its own copy
+  (black-yellow-theme skill, "File dialog"): tell the Claude Code chat when its form changes.
+
+- **Dialogs live through a fold** (2026-12-31, built as `1.7.5+071`; `skui/SkFold.kt`, the header says
+  how). The four activities with plain dialogs of ours name the fold in `configChanges`; with a
+  dialog open they are not made anew until the last one closes, and the file dialog never is
+  (`AppActivity.skRefitsInPlace`). `SkMaterialAlertDialogBuilder.show()` holds a dialog by itself;
+  **one made with `create()` or another class calls `SkFold.hold`**, and what is chosen by the width
+  goes into `SkFold.onRefit`. A new activity that shows plain dialogs needs the `configChanges` too.
+
+- **The editor of a share pill** (2026-12-31, built as `1.7.5+067`; the form is the black-yellow-theme
+  skill, "The editor of a share pill", and this is **the reference for Views** that the sister apps
+  port). `skui/SkSharePill.kt` is how a pill looks (itself plus its edits, the small app icon),
+  `skui/SkShareEditor.kt` the dialog, `SkShare.Edit` / `edits` the storage: only what differs, by the
+  key of the pill, in `sk_share`, so it travels in the export. `SkShare.saveLink` writes link,
+  order and edits at once, since another destination is another key, and refuses a key that is
+  taken. A destination's picture and its protected mark come through `SkShareDestination.Picked`
+  (picture checked and encoded anew). Quick targets keep their own editor and ignore
+  the two extras of the contract.
+  Since `+069` a pill can wear any app's icon (`SkAppPicker.kt`, the list of installed apps with
+  search and 族) or a picture (`SkSharePicture.kt`: 96 × 96 px PNG in Base64, `Edit.picture`).
+  `SkColorPickerDialog` has RGB sliders and a preview everywhere; `previewOf` draws what is
+  coloured, without it a swatch shows. Since `+070` the quick targets take both too
+  (`SkQuickTarget.picture`); the two pills are `SkOtherIcons.kt`, shared by both editors.
+
+- **The file dialog's own list, tools and search** (2026-12-31, built as `1.7.5+066`; the form is
+  the black-yellow-theme skill, "File dialog", and binds every sister app — **measures and words
+  are changed there first**). In pick mode the fragment, its view model and its bars stay
+  upstream's, but the list does not:
+  - `filelist/SkFileDialogList.kt`: `SkFileDialogAdapter` (five looks, group headings of a
+    search, marks), `SkFileDialogLines`, `SkFileDialogGrip`. `FileListAdapter` knows nothing of
+    the dialog any more. There is no long-press menu on an entry.
+  - `filelist/SkFileDialogPrefs.kt`: order and hidden files (one setting for all uses) and the look
+    per use in the `sk_ui` preferences, so they travel in the export; the directories used last
+    in `sk_file_dialog`, which does not.
+  - `filelist/SkFileDialogSearch.kt`: the field, the pills, suggestions, and the contents of the
+    info and the tag panel. By tags is searched whenever the query has a " -- "; only the regular
+    expression is a switch. The plain rules of typing tags are `SkTagTyping` in `SkTagNames.kt`
+    (checked on the PC). All tags under the searched directory are counted by `SkSearchSession`
+    only when `FileListViewModel.skCountsAllTags` is set.
+  - `SkSaveDialog.kt` draws menus, info and tag panel in its `overlay`, inside the panel, never as
+    popups; `SkSaveDialog.Host` is what it asks of the fragment.
+  - No options menu, no drawer; places come from `skStoragePlaces` / `skBookmarkPlaces`
+    (`NavigationItems.kt`), a typed path through `SkGoToPathDialogFragment`.
+  - Whether a file is replaced is looked up on the disk (`skSaveFile`), not in the list, which
+    may hold what a search found.
+  - The `FileListActivity` contracts take a `purpose`, shown under the title: give one at every new
+    call.
 
 - **Black-yellow, the rest of it** (2026-12-30, built as `1.7.5+053`–`+054`).
   - **The page's search** (`skui/SkPageSearch.kt`): the index is not written by hand. Every row

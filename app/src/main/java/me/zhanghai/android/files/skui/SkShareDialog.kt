@@ -11,6 +11,15 @@
  * top/bottom, reset the order, plus edit/delete on a Termux target) — the same
  * idiom as the drawer's favorites.
  *
+ * The list runs down to the frame of the dialog and Cancel floats over it (SkScrollPane).
+ *
+ * "Add…", always the last pill of the list and not to be dragged, adds a direct target — one destination inside another app, such as a
+ * paired device of 白い熊 魔法絨毯 (SkShareDestination) — as a pill of its own, and brings back
+ * apps that were hidden from the dialog; editing, removing and hiding are in the row menus.
+ * "Edit…" (SkShareEditor) changes the name, icon and colours of any pill; how a pill looks with
+ * its edits is SkSharePill. A protected destination opens the editor before it is added.
+ * (Asked for by 白い熊 on 2026-12-31, together with 記事's share panel: keep the two alike.)
+ *
  * Two integrations on top of the normal share targets:
  * - AutoShare: an "AutoShare command…" row opens AutoShare's own command
  *   chooser (AutoShare matches commands by an opaque internal id it doesn't
@@ -22,9 +31,9 @@
 
 package me.zhanghai.android.files.skui
 
-import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -33,13 +42,17 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -48,7 +61,7 @@ import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.startActivitySafe
 
 class SkShareDialog(
-    private val activity: Activity,
+    private val activity: ComponentActivity,
     private val baseIntent: Intent,
     // Real filesystem paths of the shared files (local files only), for Termux args.
     private val filePaths: List<String> = emptyList()
@@ -59,12 +72,14 @@ class SkShareDialog(
     // The rows, in the order they are shown — dragging rewrites this list.
     private val entries = mutableListOf<Entry>()
     private val adapter = EntryAdapter()
+    private val edits = SkShare.edits
     private var recyclerView: RecyclerView? = null
 
     private fun dp(value: Int): Int = Math.round(value * density)
 
     // Two columns of equal pills where the screen is wide, one column where it is not.
-    private val columns = if (activity.resources.configuration.screenWidthDp >= 600) 2 else 1
+    private val columns: Int
+        get() = if (activity.resources.configuration.screenWidthDp >= 600) 2 else 1
 
     private fun isInstalled(packageName: String): Boolean =
         try {
@@ -77,25 +92,29 @@ class SkShareDialog(
     init {
         entries += SkShare.sortByOrder(buildEntries()) { it.key }
 
-        val content: View =
-            if (entries.isEmpty()) {
-                TextView(activity).apply {
-                    text = activity.getString(R.string.sk_open_with_no_apps)
-                    textSize = 15f
-                    setTextColor(skColor(SkThemeSlot.NOTE))
-                    setPadding(dp(24), dp(12), dp(24), dp(12))
-                }
-            } else {
-                val list = RecyclerView(activity).apply {
-                    layoutManager = GridLayoutManager(activity, columns)
-                    adapter = this@SkShareDialog.adapter
-                    setPadding(dp(13), dp(4), dp(13), dp(4))
-                    clipToPadding = false
-                }
-                ItemTouchHelper(DragCallback()).attachToRecyclerView(list)
-                recyclerView = list
-                list
-            }
+        val list = RecyclerView(activity).apply {
+            layoutManager = GridLayoutManager(activity, columns)
+            adapter = this@SkShareDialog.adapter
+        }
+        ItemTouchHelper(DragCallback()).attachToRecyclerView(list)
+        recyclerView = list
+        val cancel = Button(activity).apply {
+            setText(android.R.string.cancel)
+            textSize = 14f
+            // The ground of the dialog behind it: the list runs on below.
+            applySkPill(
+                fill = ColorUtils.compositeColors(
+                    skColor(SkThemeSlot.PILL_GROUND), skColor(SkThemeSlot.DIALOG_GROUND)
+                )
+            )
+            setPadding(paddingLeft, 0, paddingRight, 0)
+            gravity = Gravity.CENTER
+            setOnClickListener { dialog?.dismiss() }
+        }
+        // "Add…" is not counted.
+        val pane = SkScrollPane(activity, list, cancel) { lastVisible ->
+            "${minOf(lastVisible + 1, entries.size)}/${entries.size}"
+        }
 
         dialog = SkMaterialAlertDialogBuilder(activity)
             .setCustomTitle(
@@ -103,9 +122,16 @@ class SkShareDialog(
                     activity, R.string.share, R.drawable.sk_share_icon_control_normal_24dp
                 )
             )
-            .setView(content)
-            .setNegativeButton(android.R.string.cancel, null)
+            .setView(pane)
+            .apply {
+                if (entries.isEmpty()) {
+                    setMessage(R.string.sk_open_with_no_apps)
+                }
+            }
             .show()
+        dialog?.let {
+            SkFold.onRefit(activity, it) { (list.layoutManager as GridLayoutManager).spanCount = columns }
+        }
     }
 
     // --- Rows ---
@@ -122,29 +148,69 @@ class SkShareDialog(
         val opens: Boolean = false,
         val onClick: () -> Unit,
         // Row-specific entries of the long-press menu, after the move actions.
-        val extraActions: List<Pair<String, () -> Unit>> = emptyList()
+        val extraActions: List<SkAction> = emptyList(),
+        // Whether the row can be hidden from the dialog and shown again.
+        val canHide: Boolean = false,
+        // The pill as it is by itself, for one that can be edited, and what was changed on it.
+        val pill: SkSharePill? = null,
+        val edit: SkShare.Edit? = null
     )
+
+    // A row that can be edited, as it looks with its edits.
+    private fun pillEntry(
+        pill: SkSharePill,
+        opens: Boolean = false,
+        canHide: Boolean = false,
+        extraActions: List<SkAction> = emptyList(),
+        onClick: () -> Unit
+    ): Entry {
+        val edit = edits[pill.key]
+        return Entry(
+            pill.key, pill.shownName(edit), pill.icon(activity, edit), null, opens, onClick,
+            extraActions, canHide, pill, edit
+        )
+    }
 
     private fun buildEntries(): List<Entry> {
         val packageManager = activity.packageManager
         val built = mutableListOf<Entry>()
+        val hidden = SkShare.hidden
+
+        // Direct targets. One whose app is gone stays, so that it can be removed.
+        SkShare.links.forEach { link ->
+            built += pillEntry(
+                linkPill(link),
+                extraActions = listOf(
+                    SkAction(
+                        activity.getString(R.string.sk_share_remove_link),
+                        R.drawable.sk_ic_delete, SkIconRole.DELETE
+                    ) {
+                        SkShare.removeLink(link)
+                        reopen()
+                    }
+                )
+            ) { sendToLink(link) }
+        }
 
         // Termux one-click script targets (only meaningful with real file paths).
         val termuxIcon = appIconOrNull(TERMUX_PACKAGE)
         if (termuxIcon != null && filePaths.isNotEmpty()) {
             SkTermux.scripts.forEach { script ->
-                built += Entry(
-                    key = termuxKey(script),
-                    label = script.label,
-                    icon = termuxIcon,
-                    onClick = { runTermuxScript(script) },
+                built += pillEntry(
+                    SkSharePill(
+                        termuxKey(script), script.label, { appIconOrNull(TERMUX_PACKAGE) }
+                    ),
                     extraActions = listOf(
-                        activity.getString(R.string.sk_share_edit) to
-                            { showTermuxScriptEditor(script) },
-                        activity.getString(R.string.delete) to
-                            { removeTermuxScript(script) }
+                        SkAction(
+                            activity.getString(R.string.sk_share_edit_script),
+                            R.drawable.sk_ic_terminal, SkIconRole.WRITE, opens = true
+                        ) { showTermuxScriptEditor(script) },
+                        SkAction(
+                            activity.getString(R.string.delete), R.drawable.sk_ic_delete,
+                            SkIconRole.DELETE, opens = true
+                        ) { removeTermuxScript(script) }
                     )
-                )
+                ) { runTermuxScript(script) }
             }
             built += Entry(
                 key = KEY_TERMUX_ADD,
@@ -157,14 +223,14 @@ class SkShareDialog(
         }
 
         // AutoShare commands: one tap into AutoShare's command chooser, then pick.
-        appIconOrNull(SkShare.AUTOSHARE_PACKAGE)?.let { autoShareIcon ->
-            built += Entry(
-                key = KEY_AUTOSHARE,
-                label = activity.getString(R.string.sk_share_autoshare_command),
-                icon = autoShareIcon,
-                opens = true,
-                onClick = { launchAutoShareCommandChooser() }
-            )
+        if (isInstalled(SkShare.AUTOSHARE_PACKAGE)) {
+            built += pillEntry(
+                SkSharePill(
+                    KEY_AUTOSHARE, activity.getString(R.string.sk_share_autoshare_command),
+                    { appIconOrNull(SkShare.AUTOSHARE_PACKAGE) }
+                ),
+                opens = true, canHide = true
+            ) { launchAutoShareCommandChooser() }
         }
 
         // Then the apps, in their default arrangement: the legacy pinned ones
@@ -181,19 +247,35 @@ class SkShareDialog(
             val component = ComponentName(
                 resolveInfo.activityInfo.packageName, resolveInfo.activityInfo.name
             )
-            built += Entry(
-                key = component.flattenToString(),
-                label = resolveInfo.loadLabel(packageManager).toString(),
-                icon = resolveInfo.loadIcon(packageManager),
-                onClick = {
-                    grantSharedUrisTo(component.packageName)
-                    dialog?.dismiss()
-                    activity.startActivitySafe(Intent(baseIntent).setComponent(component))
-                }
-            )
+            built += pillEntry(
+                SkSharePill(
+                    component.flattenToString(), resolveInfo.loadLabel(packageManager).toString(),
+                    { resolveInfo.loadIcon(packageManager) }
+                ),
+                canHide = true
+            ) {
+                grantSharedUrisTo(component.packageName)
+                dialog?.dismiss()
+                activity.startActivitySafe(Intent(baseIntent).setComponent(component))
+            }
         }
-        return built
+        return built.filterNot { it.canHide && it.key in hidden }
     }
+
+    // Lazy: the dialog is shown from the constructor.
+    private val addEntry by lazy {
+        Entry(
+            key = "",
+            label = activity.getString(R.string.sk_quick_add_short),
+            icon = AppCompatResources.getDrawable(activity, R.drawable.sk_ic_add_circle),
+            iconTint = skColor(SkIconRole.SHARE),
+            opens = true,
+            onClick = { showAddMenu() }
+        )
+    }
+
+    private fun linkPill(link: SkShare.Link) =
+        SkSharePill(link.key, link.name, { appIconOrNull(link.packageName) }, link)
 
     private fun appIconOrNull(packageName: String) =
         try {
@@ -239,6 +321,12 @@ class SkShareDialog(
             return
         }
         val actions = mutableListOf<SkAction>()
+        entry.pill?.let { pill ->
+            actions += SkAction(
+                activity.getString(R.string.sk_share_edit), R.drawable.sk_ic_edit,
+                SkIconRole.WRITE, opens = true
+            ) { SkShareEditor(activity, pill, false, false) { reopen() } }
+        }
         if (index > 0) {
             actions += SkAction(
                 activity.getString(R.string.sk_share_move_to_top), R.drawable.sk_ic_arrow_up,
@@ -251,15 +339,14 @@ class SkShareDialog(
                 R.drawable.sk_ic_arrow_down, SkIconRole.VIEW
             ) { moveEntry(index, entries.size - 1) }
         }
-        val deleteLabel = activity.getString(R.string.delete)
-        val removeLabel = activity.getString(R.string.remove)
-        entry.extraActions.forEach { (label, action) ->
-            val deletes = label.toString().let { it == deleteLabel || it == removeLabel }
+        if (entry.canHide) {
             actions += SkAction(
-                label,
-                if (deletes) R.drawable.delete_icon_control_normal_24dp else R.drawable.sk_ic_edit,
-                if (deletes) SkIconRole.DELETE else SkIconRole.WRITE, opens = true, run = action
-            )
+                activity.getString(R.string.sk_share_hide),
+                R.drawable.close_icon_control_normal_24dp, SkIconRole.BLOCK
+            ) {
+                SkShare.setHidden(entry.key, true)
+                reopen()
+            }
         }
         if (SkShare.order.isNotEmpty()) {
             actions += SkAction(
@@ -270,6 +357,8 @@ class SkShareDialog(
                 reopen()
             }
         }
+        // The one that removes stands last.
+        actions += entry.extraActions
         if (actions.isEmpty()) {
             return
         }
@@ -277,6 +366,112 @@ class SkShareDialog(
             .setTitle(entry.label)
             .setNegativeButton(android.R.string.cancel, null)
             .showActions(actions)
+    }
+
+    // --- Direct targets and hidden apps ---
+
+    // "Add…": the apps that offer destinations of their own, and the hidden rows.
+    private fun showAddMenu() {
+        val actions = mutableListOf<SkAction>()
+        SkShareDestination.offeringApps(activity).forEach { (packageName, label) ->
+            actions += SkAction(
+                activity.getString(R.string.sk_share_link_in_format, label),
+                R.drawable.add_icon_white_24dp, SkIconRole.SHARE, opens = true
+            ) { pickLink(packageName) }
+        }
+        val hiddenCount = SkShare.hidden.size
+        if (hiddenCount > 0) {
+            actions += SkAction(
+                activity.getString(R.string.sk_share_hidden_format, hiddenCount),
+                R.drawable.sk_ic_eye, SkIconRole.VIEW, opens = true
+            ) { showHiddenRows() }
+        }
+        if (actions.isEmpty()) {
+            activity.showToast(R.string.sk_share_nothing_to_add)
+            return
+        }
+        SkMaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.sk_share_add_title)
+            .setNegativeButton(android.R.string.cancel, null)
+            .showActions(actions)
+    }
+
+    private fun showHiddenRows() {
+        val actions = SkShare.hidden.map { key ->
+            SkAction(hiddenLabel(key), R.drawable.sk_ic_eye, SkIconRole.VIEW) {
+                SkShare.setHidden(key, false)
+                reopen()
+            }
+        }
+        SkMaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.sk_share_hidden_title)
+            .setNegativeButton(android.R.string.cancel, null)
+            .showActions(actions)
+    }
+
+    // An app that is no longer installed goes by its address.
+    private fun hiddenLabel(key: String): String =
+        edits[key]?.name ?: if (key == KEY_AUTOSHARE) {
+            activity.getString(R.string.sk_share_autoshare_command)
+        } else {
+            ComponentName.unflattenFromString(key)
+                ?.let { SkQuickTargets.componentLabel(activity, it) } ?: key
+        }
+
+    private fun pickLink(packageName: String) {
+        var launcher: ActivityResultLauncher<SkShareDestination.Request>? = null
+        launcher = activity.activityResultRegistry.register(
+            "sk_share_link_${System.nanoTime()}", SkShareDestination.PickContract()
+        ) { picked ->
+            launcher?.unregister()
+            if (picked != null) {
+                val link = SkShare.Link.of(activity, packageName, picked)
+                when {
+                    SkShare.links.any { it.key == link.key } ->
+                        activity.showToast(R.string.sk_share_link_exists)
+                    // Nothing of a protected contact is kept before it was looked at.
+                    picked.isProtected ->
+                        SkShareEditor(activity, linkPill(link), true, true) { reopen() }
+                    else -> {
+                        SkShare.saveLink(null, link, null)
+                        reopen()
+                    }
+                }
+            }
+        }
+        try {
+            launcher.launch(SkShareDestination.Request(packageName, null))
+        } catch (e: Exception) {
+            // The app went away, or does not let us in.
+            launcher.unregister()
+            activity.showToast(R.string.sk_quick_app_missing)
+        }
+    }
+
+    // The same way as a quick target: the app's own transfer dialog over our screen, or else its
+    // ordinary share, which finds the destination in the intent.
+    private fun sendToLink(link: SkShare.Link) {
+        if (!isInstalled(link.packageName)) {
+            activity.showToast(R.string.sk_quick_app_missing)
+            return
+        }
+        val uris = sharedUris()
+        val intent = Intent(baseIntent)
+        if (uris.isEmpty() || !SkShareDestination.address(
+                activity, intent, link.packageName, link.destination, uris
+            )) {
+            val share = activity.packageManager.queryIntentActivities(
+                Intent(baseIntent).setPackage(link.packageName), PackageManager.MATCH_DEFAULT_ONLY
+            ).firstOrNull { it.activityInfo.exported }?.activityInfo
+            if (share == null) {
+                activity.showToast(R.string.sk_share_link_not_taken)
+                return
+            }
+            intent.component = ComponentName(share.packageName, share.name)
+        }
+        grantSharedUrisTo(link.packageName)
+        dialog?.dismiss()
+        activity.startActivitySafe(intent)
     }
 
     // --- Termux ---
@@ -306,6 +501,7 @@ class SkShareDialog(
         val index = termuxIndexOf(script)
         if (index >= 0) {
             SkTermux.remove(index)
+            SkShare.moveKey(termuxKey(script), null)
         }
         reopen()
     }
@@ -352,7 +548,12 @@ class SkShareDialog(
                 if (path.isNotEmpty()) {
                     val newScript = SkTermuxScript(label, path, !terminalBox.isChecked)
                     val index = script?.let { termuxIndexOf(it) } ?: -1
-                    if (index >= 0) SkTermux.update(index, newScript) else SkTermux.add(newScript)
+                    if (index >= 0) {
+                        SkTermux.update(index, newScript)
+                        SkShare.moveKey(termuxKey(script!!), termuxKey(newScript))
+                    } else {
+                        SkTermux.add(newScript)
+                    }
                 }
                 reopen()
             }
@@ -412,13 +613,15 @@ class SkShareDialog(
     ) : RecyclerView.ViewHolder(itemView)
 
     // The pill of a row; thick while the row is being dragged.
-    private fun pillBackground(thick: Boolean): Drawable =
+    private fun pillBackground(entry: Entry?, thick: Boolean): Drawable =
         skPillBackground(
-            density, skColor(SkThemeSlot.MENU_ROW_FRAME), skColor(SkThemeSlot.PILL_GROUND), thick
+            density, entry?.pill?.frameColor(entry.edit) ?: skColor(SkThemeSlot.MENU_ROW_FRAME),
+            skColor(SkThemeSlot.PILL_GROUND), thick
         )
 
     private inner class EntryAdapter : RecyclerView.Adapter<EntryHolder>() {
-        override fun getItemCount(): Int = entries.size
+        // The last one is "Add…".
+        override fun getItemCount(): Int = entries.size + 1
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): EntryHolder {
             val ink = skColor(SkThemeSlot.MENU_LABEL)
@@ -449,7 +652,6 @@ class SkShareDialog(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(7), dp(14), dp(7))
-                background = pillBackground(false)
                 addView(iconView)
                 addView(labelView)
                 addView(chevronView)
@@ -458,10 +660,14 @@ class SkShareDialog(
         }
 
         override fun onBindViewHolder(holder: EntryHolder, position: Int) {
-            val entry = entries[position]
+            val entry = entries.getOrNull(position) ?: addEntry
             holder.iconView.setImageDrawable(entry.icon)
             holder.iconView.imageTintList = entry.iconTint?.let { ColorStateList.valueOf(it) }
             holder.labelView.text = entry.label
+            holder.labelView.setTextColor(
+                entry.pill?.textColor(entry.edit) ?: skColor(SkThemeSlot.MENU_LABEL)
+            )
+            holder.itemView.background = pillBackground(entry, false)
             holder.chevronView.visibility = if (entry.opens) View.VISIBLE else View.GONE
             holder.itemView.setOnClickListener { entry.onClick() }
         }
@@ -478,11 +684,16 @@ class SkShareDialog(
         override fun getMovementFlags(
             recyclerView: RecyclerView,
             viewHolder: RecyclerView.ViewHolder
-        ): Int = makeMovementFlags(
-            ItemTouchHelper.UP or ItemTouchHelper.DOWN or
-                if (columns > 1) ItemTouchHelper.START or ItemTouchHelper.END else 0,
-            0
-        )
+        ): Int =
+            if (viewHolder.bindingAdapterPosition !in entries.indices) {
+                0
+            } else {
+                makeMovementFlags(
+                    ItemTouchHelper.UP or ItemTouchHelper.DOWN or
+                        if (columns > 1) ItemTouchHelper.START or ItemTouchHelper.END else 0,
+                    0
+                )
+            }
 
         override fun onMove(
             recyclerView: RecyclerView,
@@ -508,14 +719,14 @@ class SkShareDialog(
             if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
                 hasMoved = false
                 draggedEntry = entries.getOrNull(viewHolder.bindingAdapterPosition)
-                viewHolder.itemView.background = pillBackground(true)
+                viewHolder.itemView.background = pillBackground(draggedEntry, true)
             }
         }
 
         override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
             super.clearView(recyclerView, viewHolder)
 
-            viewHolder.itemView.background = pillBackground(false)
+            viewHolder.itemView.background = pillBackground(draggedEntry, false)
             val entry = draggedEntry ?: return
             draggedEntry = null
             if (hasMoved) {

@@ -375,6 +375,7 @@ class SkEximportSheet(
         addButtons(infoDialog, buttons)
         box.addView(buttons)
         infoDialog.show()
+        SkFold.hold(activity, infoDialog)
         infoDialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     }
 

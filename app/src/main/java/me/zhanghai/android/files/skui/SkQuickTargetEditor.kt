@@ -65,6 +65,10 @@ class SkQuickTargetEditor(
         }
     private var background = existing?.background ?: false
     private var icon: String? = existing?.icon
+
+    // The icon of some app or a picture of one's own, in the place of the icon.
+    private var picture: String? = existing?.picture
+    private var isAppIcon = existing?.isAppIcon ?: false
     private var color: Int? = existing?.color
     private var inMenu = existing?.let { SkQuickTargets.isIn(SkQuickPlace.MENU, it.id) }
         ?: (addedFrom != SkQuickPlace.BAR)
@@ -80,6 +84,13 @@ class SkQuickTargetEditor(
         setText(existing?.name.orEmpty())
     }
     private val iconGrid = GridLayout(activity)
+    private val otherIcons =
+        SkOtherIcons(activity, R.string.sk_fd_for_quick_icon) { newPicture, isOfApp ->
+            picture = newPicture
+            isAppIcon = isOfApp
+            rebuildIcons()
+            refreshPreview()
+        }
     private val colorRow = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -104,6 +115,12 @@ class SkQuickTargetEditor(
             addView(nameEdit)
             addView(caption(R.string.sk_quick_icon))
             addView(iconGrid)
+            addView(
+                otherIcons.view,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            )
             addView(caption(R.string.sk_quick_color))
             addView(
                 android.widget.HorizontalScrollView(activity).apply {
@@ -130,6 +147,7 @@ class SkQuickTargetEditor(
         }
         rebuildKind()
         dialog = builder.show().also { shown ->
+            SkFold.onRefit(activity, shown) { rebuildIcons() }
             shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { save() }
             shown.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { confirmDelete() }
         }
@@ -374,7 +392,7 @@ class SkQuickTargetEditor(
             keys += SkQuickTargets.ICON_APP
         }
         keys += SkQuickTargets.GLYPHS.map { it.first }
-        for (key in keys) {
+        for ((index, key) in keys.withIndex()) {
             val drawable = if (key == SkQuickTargets.ICON_APP) {
                 SkQuickTargets.appIcon(activity, appPackageNow())
                     ?: AppCompatResources.getDrawable(activity, R.drawable.sk_ic_apps)!!.mutate()
@@ -383,10 +401,12 @@ class SkQuickTargetEditor(
                 AppCompatResources.getDrawable(activity, SkQuickTargets.glyphRes(key))!!.mutate()
                     .also { it.setTint(color) }
             }
-            val selected = key == current
+            val selected = picture == null && key == current
             iconGrid.addView(
                 ImageView(activity).apply {
                     setImageDrawable(drawable)
+                    isSelected = selected
+                    contentDescription = activity.getString(R.string.sk_icon_spoken, index + 1)
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                     setPadding(dp(9), dp(9), dp(9), dp(9))
                     background = GradientDrawable().apply {
@@ -400,6 +420,7 @@ class SkQuickTargetEditor(
                     }
                     setOnClickListener {
                         icon = key
+                        picture = null
                         rebuildIcons()
                         refreshPreview()
                     }
@@ -411,6 +432,7 @@ class SkQuickTargetEditor(
                 }
             )
         }
+        otherIcons.show(picture, isAppIcon)
     }
 
     private fun appPackageNow(): String? =
@@ -462,16 +484,22 @@ class SkQuickTargetEditor(
         )
         val own = color
         var matched = false
-        for (each in SkQuickTargets.COLORS) {
+        for ((index, each) in SkQuickTargets.COLORS.withIndex()) {
             val selected = own == each
             matched = matched || selected
-            colorRow.addView(swatch(each, selected) { pickColor(each) })
+            colorRow.addView(
+                swatch(each, selected) { pickColor(each) }.apply {
+                    isSelected = selected
+                    contentDescription = activity.getString(R.string.sk_color_spoken, index + 1)
+                }
+            )
         }
         // Last: any other colour, through the picker; it shows the own colour when it is one
         // of none of the swatches.
         colorRow.addView(
             TextView(activity).apply {
                 text = "…"
+                contentDescription = activity.getString(R.string.sk_color_other_spoken)
                 gravity = Gravity.CENTER
                 textSize = 16f
                 setTextColor(skColor(SkThemeSlot.TEXT))
@@ -487,7 +515,8 @@ class SkQuickTargetEditor(
                 layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
                 setOnClickListener {
                     SkColorPickerDialog(
-                        activity, own ?: kindColor, activity.getString(R.string.sk_quick_color)
+                        activity, own ?: kindColor, activity.getString(R.string.sk_quick_color),
+                        { skQuickPill(activity, draft().copy(color = it), main = true) }
                     ) { picked -> pickColor(picked) }
                 }
             }
@@ -511,7 +540,9 @@ class SkQuickTargetEditor(
         },
         background = kind == SkQuickKind.TERMUX && background,
         destination = if (kind == SkQuickKind.SHARE) shareDestination else null,
-        destinationLabel = if (kind == SkQuickKind.SHARE) shareDestinationLabel else null
+        destinationLabel = if (kind == SkQuickKind.SHARE) shareDestinationLabel else null,
+        picture = picture,
+        isAppIcon = isAppIcon
     )
 
     private fun refreshPreview() {
@@ -640,7 +671,7 @@ class SkQuickTargetEditor(
         val key = "sk_quick_directory_${System.nanoTime()}"
         var launcher: androidx.activity.result.ActivityResultLauncher<Path?>? = null
         launcher = activity.activityResultRegistry.register(
-            key, FileListActivity.OpenDirectoryContract()
+            key, FileListActivity.OpenDirectoryContract { it.getText(R.string.sk_fd_for_quick_target) }
         ) { picked ->
             launcher?.unregister()
             if (picked != null) {
@@ -681,12 +712,12 @@ class SkQuickTargetEditor(
         SkMaterialAlertDialogBuilder(activity, destructive = true)
             .setTitle(R.string.sk_quick_delete_title)
             .setMessage(R.string.sk_quick_delete_message)
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setNegativeButton(R.string.delete) { _, _ ->
                 SkQuickTargets.delete(id)
                 dialog?.dismiss()
                 onDone()
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.cancel, null)
             .show()
     }
 }

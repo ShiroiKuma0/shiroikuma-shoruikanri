@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- 白い熊 fork: the solid bin in a ring, for a button in a bar. The white is a mask; the icon is
+     tinted from its role where it is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="35dp"
+    android:height="35dp"
+    android:viewportWidth="35"
+    android:viewportHeight="35">
+    <path
+        android:pathData="M1.17,17.5a16.33,16.33 0 1 1 32.66,0a16.33,16.33 0 1 1 -32.66,0Z"
+        android:strokeWidth="2.33"
+        android:strokeColor="@android:color/white" />
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="1.1667"
+        android:scaleY="1.1667"
+        android:translateX="5.5"
+        android:translateY="5.5">
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="M9.5,3H14.5L15.5,4H19V6H5V4H8.5ZM6,7H18V19a2,2 0 0 1 -2,2H8a2,2 0 0 1 -2,-2ZM9,9.8V18.2H10.5V9.8ZM13.5,9.8V18.2H15V9.8Z" />
+    </group>
+</vector>

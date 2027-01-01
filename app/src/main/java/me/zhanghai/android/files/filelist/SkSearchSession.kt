@@ -26,6 +26,7 @@ import me.zhanghai.android.files.file.loadFileItem
 import me.zhanghai.android.files.provider.common.search
 import me.zhanghai.android.files.skui.SkNameFacts
 import me.zhanghai.android.files.skui.SkTagCounts
+import me.zhanghai.android.files.skui.SkTagName
 import me.zhanghai.android.files.skui.SkTagQuery
 import me.zhanghai.android.files.skui.SkTagStore
 import me.zhanghai.android.files.skui.SkTags
@@ -92,8 +93,18 @@ class SkSearchFacets(
     val untagged: Int
 )
 
+/** The tags of all names under a directory, whatever is looked for: the most used first. */
+class SkAllTags(
+    val codes: List<Pair<String, Int>>,
+    val years: List<Pair<String, Int>>,
+    val words: List<Pair<String, Int>>,
+    val isDone: Boolean
+)
+
 class SkSearchSession(
     val root: Path,
+    // For the tag help of the file dialog; nothing is counted without it.
+    private val onAllTags: ((SkAllTags) -> Unit)? = null,
     private val onFacets: (SkSearchFacets) -> Unit
 ) : Closeable {
     private val lock = Any()
@@ -123,6 +134,10 @@ class SkSearchSession(
     private var scanned = 0
     private val found = ArrayList<FileItem>()
     private var counts = SkTagCounts()
+    private var countedWalk = -1
+    private var counted = 0
+    private var isCountDone = false
+    private var allCounts = SkTagCounts()
     private val kindCounts = IntArray(SkSearchKind.entries.size)
     private val items = HashMap<Path, FileItem>()
 
@@ -306,6 +321,37 @@ class SkSearchSession(
                 SkSearchKind.entries.map { it to kindCounts[it.ordinal] }.filter { it.second > 0 },
                 SkTagCounts.sorted(counts.codes), SkTagCounts.sorted(counts.years),
                 SkTagCounts.sorted(counts.words), counts.untagged
+            )
+        )
+        countAllTags()
+    }
+
+    private fun countAllTags() {
+        val onAllTags = onAllTags ?: return
+        val newNames: List<String>
+        synchronized(lock) {
+            if (countedWalk != walkId) {
+                countedWalk = walkId
+                counted = 0
+                isCountDone = false
+                allCounts = SkTagCounts()
+            }
+            if (isCountDone) {
+                return
+            }
+            newNames = names.subList(counted, names.size).toList()
+            isCountDone = isWalkDone
+        }
+        counted += newNames.size
+        for (name in newNames) {
+            if (name.contains(SkTags.SEPARATOR)) {
+                allCounts.add(SkTagName.split(name), true)
+            }
+        }
+        onAllTags(
+            SkAllTags(
+                SkTagCounts.sorted(allCounts.codes), SkTagCounts.sorted(allCounts.years),
+                SkTagCounts.sorted(allCounts.words), isCountDone
             )
         )
     }

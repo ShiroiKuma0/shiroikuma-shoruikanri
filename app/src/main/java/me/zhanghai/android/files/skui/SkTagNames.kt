@@ -337,6 +337,9 @@ class SkTagQuery private constructor(
         private val DIVIDE = Regex("(?:^|\\s)--(?:\\s|$)")
         private val BREAKS = Regex("[\\s,、\u3000]+")
 
+        /** Where the " -- " of a query stands, with the blanks beside it; null without one. */
+        fun divider(query: String): IntRange? = DIVIDE.findAll(query).lastOrNull()?.range
+
         fun parse(query: String, regex: Boolean, list: List<SkTag>): SkTagQuery {
             if (regex) {
                 return try {
@@ -379,6 +382,66 @@ class SkTagQuery private constructor(
     }
 }
 
+/**
+ * What the tag help of a search field does to the query (without a regular expression): the
+ * word that is being typed, the terms that are there, one more or one less of them.
+ */
+object SkTagTyping {
+    private val BLANKS = charArrayOf(' ', '\t', ',', '、', '\u3000')
+
+    private fun tagPart(query: String): String? =
+        SkTagQuery.divider(query)?.let { query.substring(it.last + 1) }
+
+    /** The query with a " -- " in it, ready for a tag to be typed. */
+    fun withDivider(query: String): String =
+        when {
+            SkTagQuery.divider(query) != null -> query
+            query.isBlank() -> "-- "
+            else -> query.trimEnd() + SkTags.SEPARATOR
+        }
+
+    /** What stands before " -- ", and the part from it on (empty without one). */
+    fun split(query: String): Pair<String, String> {
+        val divider = SkTagQuery.divider(query) ?: return query to ""
+        return query.substring(0, divider.first) to query.substring(divider.first)
+    }
+
+    /** The word at the end of the tag part that is still being typed; empty after a blank. */
+    fun word(query: String): String {
+        val part = tagPart(query) ?: return ""
+        return part.substring(part.lastIndexOfAny(BLANKS) + 1).removePrefix("-")
+            .substringAfterLast('|')
+    }
+
+    /** The word that is being typed replaced by the whole [tag], and a blank after it. */
+    fun complete(query: String, tag: String): String =
+        withDivider(query).let {
+            val before = it.dropLast(word(it).length)
+            // Right after the "--" a blank is missing still.
+            before + (if (before.endsWith("--")) " " else "") + tag + " "
+        }
+
+    fun terms(query: String): List<String> =
+        tagPart(query)?.split(*BLANKS)?.filter { it.isNotEmpty() && it != "-" }.orEmpty()
+
+    /** The terms, without "-" and "|", that stand for [tag]: itself or a word of the list. */
+    fun termsOf(query: String, tag: String, list: List<SkTag>): List<String> =
+        terms(query).filter { term ->
+            !term.startsWith("-") && '|' !in term && SkTags.fold(tag) in
+                (if (SkTags.isCode(term)) setOf(SkTags.fold(term)) else SkTagList.forms(list, term))
+        }
+
+    fun add(query: String, tag: String): String =
+        withDivider(query).trimEnd() + " " + tag + " "
+
+    fun remove(query: String, terms: List<String>): String {
+        val divider = SkTagQuery.divider(query) ?: return query
+        val left = terms(query).filter { it !in terms }
+        return query.substring(0, divider.first) + (if (divider.first == 0) "-- " else " -- ") +
+            left.joinToString("") { "$it " }
+    }
+}
+
 /** Counts of the tags of many names: for the chips of a search and for the report. */
 class SkTagCounts {
     val codes = LinkedHashMap<String, Int>()
@@ -396,14 +459,17 @@ class SkTagCounts {
             return
         }
         ++tagged
+        // Each word once for a name: "a_b a_c" is one name with "a", not two.
+        val wordsHere = LinkedHashSet<String>()
         for (tag in parts.tags.distinct()) {
             when {
                 SkTags.isCode(tag) -> count(codes, tag)
                 SkTags.isYear(tag) -> count(years, tag)
-                heads -> SkTags.heads(tag).forEach { count(words, it) }
-                else -> count(words, tag)
+                heads -> wordsHere += SkTags.heads(tag)
+                else -> wordsHere += tag
             }
         }
+        wordsHere.forEach { count(words, it) }
     }
 
     private fun count(counts: MutableMap<String, Int>, tag: String) {

@@ -47,8 +47,10 @@ object SkOldVersions {
 
     private val ABI = Regex("_(arm64-v8a|armeabi-v7a|x86_64|x86|universal)$")
 
-    // A version starts with a number and a dot: “Screenshot_20261220_165805.jpg” is no build.
-    private val VERSION = Regex("^\\d+\\.\\d+.*")
+    // A version starts with a number and a dot, or starts with a number and ends with our build
+    // counter, as Jami's does: `20261218-01+2026-12-30.04-38.g0baf08cb+004`. A name with a date
+    // alone, “backup_20261220_165805.zip”, is no build.
+    private val VERSION = Regex("^\\d+\\.\\d+.*|^\\d.*\\+\\d{3,}$")
 
     private class Entry(
         val file: File,

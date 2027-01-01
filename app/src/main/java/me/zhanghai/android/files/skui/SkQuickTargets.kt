@@ -30,7 +30,6 @@
 package me.zhanghai.android.files.skui
 
 import android.app.Activity
-import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -117,7 +116,10 @@ class SkQuickTarget(
     /** SHARE: what the app's own picker gave us (SkShareDestination); never read, only handed back. */
     val destination: String? = null,
     /** SHARE: how the app calls [destination]; as it was when it was picked. */
-    val destinationLabel: String? = null
+    val destinationLabel: String? = null,
+    /** In the place of [icon]: a PNG in Base64 (SkSharePicture), an app's icon or one's own picture. */
+    val picture: String? = null,
+    val isAppIcon: Boolean = false
 ) {
     val effectiveColor: Int
         get() = color ?: skColor(kind.slot)
@@ -131,9 +133,12 @@ class SkQuickTarget(
         path: String? = this.path,
         background: Boolean = this.background,
         destination: String? = this.destination,
-        destinationLabel: String? = this.destinationLabel
+        destinationLabel: String? = this.destinationLabel,
+        picture: String? = this.picture,
+        isAppIcon: Boolean = this.isAppIcon
     ) = SkQuickTarget(
-        id, kind, name, icon, color, component, path, background, destination, destinationLabel
+        id, kind, name, icon, color, component, path, background, destination, destinationLabel,
+        picture, isAppIcon
     )
 
     fun toJson(): JSONObject = JSONObject().apply {
@@ -147,6 +152,10 @@ class SkQuickTarget(
         if (background) put("background", true)
         if (destination != null) put("destination", destination)
         if (destinationLabel != null) put("destinationLabel", destinationLabel)
+        if (picture != null) {
+            put("picture", picture)
+            if (isAppIcon) put("appIcon", true)
+        }
     }
 
     companion object {
@@ -163,7 +172,9 @@ class SkQuickTarget(
                 json.optString("path").ifEmpty { null },
                 json.optBoolean("background", false),
                 json.optString("destination").ifEmpty { null },
-                json.optString("destinationLabel").ifEmpty { null }
+                json.optString("destinationLabel").ifEmpty { null },
+                json.optString("picture").ifEmpty { null },
+                json.optBoolean("appIcon", false)
             )
         }
     }
@@ -215,7 +226,7 @@ object SkQuickTargets {
     /** The colours the editor offers after "Kind colour"; the last swatch opens the picker. */
     val COLORS: IntArray = intArrayOf(
         0xFF3399FF.toInt(), 0xFFFFFF00.toInt(), 0xFF8C8C00.toInt(), 0xFFFF2222.toInt(),
-        0xFFFF8800.toInt(), 0xFF33DD33.toInt(), 0xFF00DDEE.toInt(), 0xFFAA66FF.toInt(),
+        0xFFFF8800.toInt(), 0xFF33DD33.toInt(), 0xFF00DDEE.toInt(),
         0xFFFFFFFF.toInt()
     )
 
@@ -338,15 +349,16 @@ object SkQuickTargets {
     /** The icon of a target with its kind badge, ready to draw at any size. */
     fun icon(context: Context, target: SkQuickTarget): Drawable {
         val color = target.effectiveColor
-        val app = if (target.icon == ICON_APP) {
+        val picture = target.picture?.let { SkSharePicture.decode(context, it) }
+        val app = if (picture == null && target.icon == ICON_APP) {
             appIcon(context, appPackage(target))
         } else {
             null
         }
-        // An app icon keeps its own colours; a glyph takes the target's colour. A target set to
+        // An app icon and a picture keep their own colours; a glyph takes the target's colour. A target set to
         // its app's icon whose app is gone falls back to its kind's glyph.
         val glyph = if (target.icon == ICON_APP) target.kind.defaultIconFallback else target.icon
-        val base = app ?: AppCompatResources.getDrawable(context, glyphRes(glyph))!!.mutate()
+        val base = picture ?: app ?: AppCompatResources.getDrawable(context, glyphRes(glyph))!!.mutate()
             .also { it.setTint(color) }
         val badge = AppCompatResources.getDrawable(context, target.kind.badgeRes)!!.mutate()
         return SkQuickIconDrawable(base, badge, color, skColor(SkThemeSlot.MENU_GROUND))
@@ -428,18 +440,9 @@ object SkQuickTargets {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .setComponent(component)
             target.destination?.let { destination ->
-                intent.putExtra(SkShareDestination.EXTRA_DESTINATION, destination)
-                // The app's own transfer dialog, over our screen, when it has one.
-                SkShareDestination.sendActivity(activity, component.packageName, intent.type)
-                    ?.let { sendActivity ->
-                        intent.action = SkShareDestination.ACTION_SEND_TO
-                        intent.component = sendActivity
-                        // The system copies the streams into the clip data for the standard
-                        // send actions only, and the grant goes by the clip data.
-                        intent.clipData = ClipData(
-                            null, arrayOf(intent.type ?: "*/*"), ClipData.Item(uris.first())
-                        ).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
-                    }
+                SkShareDestination.address(
+                    activity, intent, component.packageName, destination, uris
+                )
             }
             uris.forEach {
                 try {

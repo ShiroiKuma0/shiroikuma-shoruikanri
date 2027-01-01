@@ -54,6 +54,8 @@ abstract class AppActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
 
+        skFold = me.zhanghai.android.files.skui.SkFold(this)
+
         if (isSkThemeApplied) {
             skKeepTranslucentWindowClear()
             skPaintSystemBars()
@@ -110,6 +112,26 @@ abstract class AppActivity : AppCompatActivity() {
                 && skPaletteGeneration != me.zhanghai.android.files.skui.SkPalette.generation)) {
             recreateCompat()
         }
+    }
+
+    // 白い熊 fork: folding and turning, for the activities that name it in their configChanges.
+    var skFold: me.zhanghai.android.files.skui.SkFold? = null
+        private set
+
+    /** Whether this screen fits itself to another width and is never made anew for it. */
+    open val skRefitsInPlace: Boolean
+        get() = false
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+
+        skFold?.onConfigurationChanged(newConfig)
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+
+        skFold?.settleSoon()
     }
 
     // 白い熊 fork: false for the UI page, which repaints itself while its colours are edited.

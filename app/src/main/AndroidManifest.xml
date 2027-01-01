@@ -97,6 +97,7 @@
 
         <activity
             android:name="me.zhanghai.android.files.filelist.FileListActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:visibleToInstantApps="true"
             tools:ignore="UnusedAttribute">
@@ -429,6 +430,7 @@
 
         <activity
             android:name="me.zhanghai.android.files.skui.SkUiActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:label="@string/sk_ui_title"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MaterialFiles" />
@@ -476,6 +478,7 @@
              notification of the job. -->
         <activity
             android:name="me.zhanghai.android.files.diskusage.SkDiskUsageActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:label="@string/sk_du_title"
             android:theme="@style/Theme.MaterialFiles" />
 
@@ -527,6 +530,7 @@
 
         <activity
             android:name="me.zhanghai.android.files.viewer.image.ImageViewerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:label="@string/image_viewer_title"
             android:theme="@style/Theme.MaterialFiles.Immersive">

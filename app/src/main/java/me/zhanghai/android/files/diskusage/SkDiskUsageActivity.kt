@@ -139,7 +139,7 @@ class SkDiskUsageActivity : AppActivity() {
         ),
         TYPES(R.string.sk_du_view_types, R.drawable.sk_ic_layers, SkThemeSlot.SECTION_WORDS),
         OLD(
-            R.string.sk_du_view_old, R.drawable.delete_icon_control_normal_24dp,
+            R.string.sk_du_view_old, R.drawable.sk_ic_delete,
             SkThemeSlot.SECTION_WARNING
         )
     }
@@ -545,7 +545,7 @@ class SkDiskUsageActivity : AppActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.applySkDestructiveIcons()
+        menu.applySkDestructiveIcons(this)
         if (selected.isEmpty()) {
             menu.findItem(R.id.action_sk_du_apparent)?.isChecked = apparent
             menu.findItem(
@@ -693,8 +693,8 @@ class SkDiskUsageActivity : AppActivity() {
                     formatSize(deletable.sumOf { it.size(apparent) })
                 )
             )
-            .setPositiveButton(R.string.delete) { _, _ -> delete(deletable) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.delete) { _, _ -> delete(deletable) }
+            .setPositiveButton(android.R.string.cancel, null)
             .show()
     }
 

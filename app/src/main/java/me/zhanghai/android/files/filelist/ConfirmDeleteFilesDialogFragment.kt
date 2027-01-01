@@ -46,8 +46,8 @@ class ConfirmDeleteFilesDialogFragment : AppCompatDialogFragment() {
         }
         return SkMaterialAlertDialogBuilder(requireContext(), theme, destructive = true)
             .setMessage(message)
-            .setPositiveButton(android.R.string.ok) { _, _ -> listener.deleteFiles(files) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.delete) { _, _ -> listener.deleteFiles(files) }
+            .setPositiveButton(android.R.string.cancel, null)
             .create()
     }
 

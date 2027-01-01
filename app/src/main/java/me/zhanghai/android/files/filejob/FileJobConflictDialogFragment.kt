@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
@@ -24,6 +25,8 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import coil.dispose
 import coil.load
 import me.zhanghai.android.files.skui.SkMaterialAlertDialogBuilder
+import me.zhanghai.android.files.skui.SkUi
+import me.zhanghai.android.files.skui.SkViewInflater
 import kotlinx.parcelize.Parceler
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.WriteWith
@@ -73,8 +76,11 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
         val title = getTitle(sourceFile, targetFile, requireContext())
         val message = getMessage(sourceFile, targetFile, args.type, requireContext())
         val isMerge = isMerge(sourceFile, targetFile)
-        val positiveButtonRes = if (isMerge) R.string.merge else R.string.replace
-        return SkMaterialAlertDialogBuilder(requireContext(), theme)
+        // 白い熊 fork: replacing destroys, so the main button is the safe one: Skip, or Rename once
+        // there is a new name. Merging destroys nothing by itself and stays the main button.
+        val positiveButtonRes = if (isMerge) R.string.merge else R.string.skip
+        val negativeButtonRes = if (isMerge) R.string.skip else R.string.replace
+        return SkMaterialAlertDialogBuilder(requireContext(), theme, destructive = !isMerge)
             .setTitle(title)
             .setMessage(message)
             .apply {
@@ -127,6 +133,17 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
                     val positiveButton = requireDialog()
                         .requireViewByIdCompat<Button>(android.R.id.button1)
                     positiveButton.setText(if (hasNewName) R.string.rename else positiveButtonRes)
+                    if (!isMerge) {
+                        val negativeButton = requireDialog()
+                            .requireViewByIdCompat<Button>(android.R.id.button2)
+                        negativeButton.setText(
+                            if (hasNewName) R.string.skip else negativeButtonRes
+                        )
+                        negativeButton.tag = !hasNewName
+                        if (SkUi.isSkThemeEnabled && negativeButton is AppCompatButton) {
+                            SkViewInflater.stylePill(negativeButton)
+                        }
+                    }
                 }
                 binding.nameLayout.setEndIconOnClickListener {
                     binding.nameEdit.setTextWithSelection(targetFileName)
@@ -136,7 +153,7 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
                 }
             }
             .setPositiveButton(positiveButtonRes, ::onDialogButtonClick)
-            .setNegativeButton(R.string.skip, ::onDialogButtonClick)
+            .setNegativeButton(negativeButtonRes, ::onDialogButtonClick)
             .setNeutralButton(android.R.string.cancel, ::onDialogButtonClick)
             .create()
             .apply {
@@ -224,22 +241,28 @@ class FileJobConflictDialogFragment : AppCompatDialogFragment() {
         val action: FileJobConflictAction
         val name: String?
         val all: Boolean
+        val hasNewName = hasNewName()
+        // The button that merges or replaces; see onCreateDialog().
+        val mergeOrReplaceButton = if (isMerge(args.sourceFile, args.targetFile)) {
+            DialogInterface.BUTTON_POSITIVE
+        } else {
+            DialogInterface.BUTTON_NEGATIVE
+        }
         when (which) {
-            DialogInterface.BUTTON_POSITIVE ->
-                if (hasNewName()) {
+            DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE ->
+                if (hasNewName && which == DialogInterface.BUTTON_POSITIVE) {
                     action = FileJobConflictAction.RENAME
                     name = binding.nameEdit.text.toString()
                     all = false
                 } else {
-                    action = FileJobConflictAction.MERGE_OR_REPLACE
+                    action = if (!hasNewName && which == mergeOrReplaceButton) {
+                        FileJobConflictAction.MERGE_OR_REPLACE
+                    } else {
+                        FileJobConflictAction.SKIP
+                    }
                     name = null
                     all = binding.allCheck.isChecked
                 }
-            DialogInterface.BUTTON_NEGATIVE -> {
-                action = FileJobConflictAction.SKIP
-                name = null
-                all = binding.allCheck.isChecked
-            }
             DialogInterface.BUTTON_NEUTRAL -> {
                 action = FileJobConflictAction.CANCEL
                 name = null

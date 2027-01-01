@@ -43,6 +43,8 @@ import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.provider.common.delete
 import me.zhanghai.android.files.provider.common.newInputStream
+import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.skui.SkShareDialog
 import me.zhanghai.android.files.skui.SkShot
 import me.zhanghai.android.files.skui.SkShotShare
 import me.zhanghai.android.files.skui.SkShots
@@ -62,8 +64,6 @@ import me.zhanghai.android.files.util.getState
 import me.zhanghai.android.files.util.mediumAnimTime
 import me.zhanghai.android.files.util.putState
 import me.zhanghai.android.files.util.showToast
-import me.zhanghai.android.files.util.startActivitySafe
-import me.zhanghai.android.files.util.withChooser
 import me.zhanghai.android.systemuihelper.SystemUiHelper
 import java.io.IOException
 
@@ -344,8 +344,13 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
             val cleanPath = cleanPaths.single()
             val intent = cleanPath.fileProviderUri.createSendImageIntent()
                 .apply { extraPath = cleanPath }
-                .withChooser()
-            startActivitySafe(intent)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Our own share dialog and not the system's sheet, as in the file list. A script gets
+            // the file itself.
+            SkShareDialog(
+                requireActivity(), intent,
+                listOfNotNull(if (path.isLinuxPath) path.toFile().path else null)
+            )
         }
     }
 

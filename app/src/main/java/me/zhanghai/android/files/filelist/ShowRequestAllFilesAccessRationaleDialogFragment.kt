@@ -11,6 +11,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.fragment.app.Fragment
 import me.zhanghai.android.files.skui.SkMaterialAlertDialogBuilder
+import me.zhanghai.android.files.skui.skDialogTitle
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.util.show
 
@@ -19,12 +20,20 @@ class ShowRequestAllFilesAccessRationaleDialogFragment : AppCompatDialogFragment
         get() = requireParentFragment() as Listener
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        // 白い熊 fork: in the form all our apps share (black-yellow-theme skill, "All files access is
+        // requested at the start").
         return SkMaterialAlertDialogBuilder(requireContext(), theme)
-            .setMessage(R.string.all_files_access_rationale_message)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setCustomTitle(
+                skDialogTitle(
+                    requireContext(), R.string.sk_all_files_title,
+                    R.drawable.directory_icon_white_24dp
+                )
+            )
+            .setMessage(R.string.sk_all_files_message)
+            .setPositiveButton(R.string.sk_all_files_grant) { _, _ ->
                 listener.onShowRequestAllFilesAccessRationaleResult(true)
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
+            .setNegativeButton(R.string.sk_all_files_not_now) { _, _ ->
                 listener.onShowRequestAllFilesAccessRationaleResult(false)
             }
             .create()

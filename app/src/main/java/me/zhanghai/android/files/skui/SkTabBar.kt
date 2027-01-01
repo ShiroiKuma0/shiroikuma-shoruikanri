@@ -5,11 +5,12 @@
  *
  * One border line runs along the bottom under the tabs behind, turns up the left side of the
  * active tab, runs along its top, slants down on its right and runs on under the rest. The tabs
- * behind are lower and show their own outlines at reduced strength; nothing is filled. While the
- * row is wider than the bar, a ‹ and a › on a fading strip say at which end more tabs are.
+ * behind are lower and show their own outlines at reduced strength; nothing is filled. No two lines
+ * cross: a tab behind ends at the line around the active one, and nothing reaches below the border
+ * line. While the row is wider than the bar, a ‹ and a › on a fading strip say at which end more tabs are.
  *
  * What a bar can do depends on what it is given: a tap always switches; with onClose each tab has
- * an ×; with onNew a "+" ends the row; with onReorder a held tab is carried sideways; with onMenu
+ * an × (the slant beside the tab belongs to it for touch); with onNew a "+" ends the row; with onReorder a held tab is carried sideways; with onMenu
  * a tab that is held and let go opens its menu. Tabs the app fixes have none of that.
  *
  * The bar is laid out from left to right in every language: the slant leans one way.
@@ -21,10 +22,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.CornerPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Region
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.TextUtils
@@ -44,6 +45,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnLayout
 import me.zhanghai.android.files.R
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /** One tab. An [icon] stands before the label in its own [iconColor]. */
 class SkTab(
@@ -165,9 +167,14 @@ class SkTabBar @JvmOverloads constructor(
         private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = STROKE_DP * density
-            pathEffect = CornerPathEffect(CORNER_DP * density)
         }
         private val behindPaint = Paint(borderPaint)
+        private val linePath = Path()
+        private val behindPath = Path()
+        private val shownArea = Path()
+
+        // The tab on whose slant a touch went down.
+        private var slantTab: View? = null
 
         private var tabCount = 0
         var selectedTabView: View? = null
@@ -195,6 +202,7 @@ class SkTabBar @JvmOverloads constructor(
         fun rebuild(items: List<SkTab>, actions: Actions) {
             endDrag()
             this.actions = actions
+            slantTab = null
             removeAllViews()
             tabCount = items.size
             selectedTabView = null
@@ -218,7 +226,7 @@ class SkTabBar @JvmOverloads constructor(
                 addView(
                     button(
                         R.drawable.add_icon_white_24dp, R.string.sk_file_list_action_new_tab,
-                        onNew
+                        onClick = onNew
                     ),
                     LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(4f) }
                 )
@@ -238,9 +246,15 @@ class SkTabBar @JvmOverloads constructor(
             actions.onClose?.let { onClose ->
                 view.addView(
                     button(
-                        R.drawable.close_icon_control_normal_24dp, R.string.sk_file_list_close_tab
-                    ) { onClose(item.id) },
-                    LayoutParams(dp(38f), dp(38f)).apply { marginStart = dp(2f) }
+                        R.drawable.close_icon_control_normal_24dp, R.string.sk_file_list_close_tab,
+                        if (item.isSelected) SkThemeSlot.TAB_BUTTONS else SkThemeSlot.TAB_CLOSE
+                    ) { onClose(item.id) }.apply {
+                        // The middle of the cross stands CLOSE_CENTER_DP from the start of its
+                        // room; what is short at the end, the slant gives.
+                        val start = dp(CLOSE_CENTER_DP - CLOSE_ICON_DP / 2)
+                        setPadding(start, 0, dp(CLOSE_ROOM_DP) - start - dp(CLOSE_ICON_DP), 0)
+                    },
+                    LayoutParams(dp(CLOSE_ROOM_DP), LayoutParams.MATCH_PARENT)
                 )
             }
             if (actions.onReorder != null || actions.onMenu != null) {
@@ -278,14 +292,52 @@ class SkTabBar @JvmOverloads constructor(
             }
         }
 
-        private fun button(iconRes: Int, descriptionRes: Int, onClick: () -> Unit) =
+        private fun button(
+            iconRes: Int,
+            descriptionRes: Int,
+            slot: SkThemeSlot = SkThemeSlot.TAB_BUTTONS,
+            onClick: () -> Unit
+        ) =
             ImageButton(context).apply {
                 setImageResource(iconRes)
-                imageTintList = ColorStateList.valueOf(skColor(SkThemeSlot.TAB_BUTTONS))
+                imageTintList = ColorStateList.valueOf(skColor(slot))
                 background = null
                 contentDescription = context.getString(descriptionRes)
                 setOnClickListener { onClick() }
             }
+
+        // --- The slant beside a tab belongs to its ×: narrow to look at, wide to hit ---
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> slantTab = slantTabAt(event.x, event.y)
+                MotionEvent.ACTION_UP -> {
+                    val tab = slantTab ?: return super.onTouchEvent(event)
+                    slantTab = null
+                    if (tab === slantTabAt(event.x, event.y)) {
+                        (tab as LinearLayout).getChildAt(tab.childCount - 1).performClick()
+                    }
+                    return true
+                }
+                MotionEvent.ACTION_CANCEL -> slantTab = null
+            }
+            return slantTab != null || super.onTouchEvent(event)
+        }
+
+        private fun slantTabAt(x: Float, y: Float): View? {
+            if (actions?.onClose == null) {
+                return null
+            }
+            for (i in 0..<tabCount) {
+                val child = getChildAt(i)
+                if (x >= child.right && x < child.right + slantPx &&
+                    y >= child.top && y < child.bottom) {
+                    return child
+                }
+            }
+            return null
+        }
 
         // --- Held: carried it moves, let go in place it opens its menu ---
 
@@ -392,41 +444,84 @@ class SkTabBar @JvmOverloads constructor(
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
 
-            val bottom = height - borderPaint.strokeWidth / 2
-            val endX = width.toFloat()
+            val half = borderPaint.strokeWidth / 2
+            val bottom = height - half
+            // The border line begins and ends outside the bar, so that no end of it shows.
+            val outside = height.toFloat()
+            val startX = -outside
+            val endX = width + outside
             val selected = selectedTabView
+            if (selected != null) {
+                val left = (selected.left + selected.translationX).coerceAtLeast(half)
+                val right = selected.right + selected.translationX
+                val top = selected.top + half
+                linePath.setRounded(
+                    startX, bottom, left, bottom, left, top, right, top, right + slantPx, bottom,
+                    endX, bottom
+                )
+                // The same line, closed below the bar: what lies inside the active tab.
+                shownArea.set(linePath)
+                shownArea.lineTo(endX, height + outside)
+                shownArea.lineTo(startX, height + outside)
+                shownArea.close()
+            } else {
+                linePath.setRounded(startX, bottom, endX, bottom)
+                shownArea.reset()
+            }
 
-            // The tabs behind: their own outlines, weaker.
+            // The tabs behind: their own outlines, weaker, up to the line of the active tab.
+            canvas.save()
+            canvas.clipRect(0, 0, width, height)
+            if (selected != null) {
+                // clipOutPath() needs Android 8.
+                @Suppress("DEPRECATION")
+                canvas.clipPath(shownArea, Region.Op.DIFFERENCE)
+            }
             for (i in 0..<tabCount) {
                 val child = getChildAt(i)
                 if (child == null || child === selected) {
                     continue
                 }
-                val left = child.left + child.translationX
+                // The first tab's side stands inside the bar, not half cut off by its edge.
+                val left = (child.left + child.translationX).coerceAtLeast(half)
                 val right = child.right + child.translationX
-                val top = child.top + borderPaint.strokeWidth / 2
-                val path = Path()
-                path.moveTo(left, bottom)
-                path.lineTo(left, top)
-                path.lineTo(right, top)
-                path.lineTo(right + slantPx, bottom)
-                canvas.drawPath(path, behindPaint)
+                val top = child.top + half
+                behindPath.setRounded(
+                    left, bottom, left, top, right, top, right + slantPx, bottom
+                )
+                canvas.drawPath(behindPath, behindPaint)
             }
+            canvas.restore()
 
             // The border line, wrapping around the active tab.
-            val path = Path()
-            path.moveTo(0f, bottom)
-            if (selected != null) {
-                val left = selected.left + selected.translationX
-                val right = selected.right + selected.translationX
-                val top = selected.top + borderPaint.strokeWidth / 2
-                path.lineTo(left, bottom)
-                path.lineTo(left, top)
-                path.lineTo(right, top)
-                path.lineTo(right + slantPx, bottom)
+            canvas.drawPath(linePath, borderPaint)
+        }
+
+        /**
+         * The line through these points (x, y, x, y …) with round corners: worked out here and not
+         * left to a CornerPathEffect, which rounds only what is drawn, never a clip.
+         */
+        private fun Path.setRounded(vararg points: Float) {
+            val corner = CORNER_DP * density
+            reset()
+            moveTo(points[0], points[1])
+            for (i in 2..<points.size step 2) {
+                val fromX = points[i - 2]
+                val fromY = points[i - 1]
+                val dx = points[i] - fromX
+                val dy = points[i + 1] - fromY
+                val length = hypot(dx, dy)
+                // A short side is left at its middle.
+                val part = if (length <= 2 * corner) 0.5f else corner / length
+                if (i > 2) {
+                    quadTo(fromX, fromY, fromX + dx * part, fromY + dy * part)
+                }
+                if (i + 2 < points.size) {
+                    lineTo(points[i] - dx * part, points[i + 1] - dy * part)
+                } else {
+                    lineTo(points[i], points[i + 1])
+                }
             }
-            path.lineTo(endX, bottom)
-            canvas.drawPath(path, borderPaint)
         }
     }
 
@@ -439,6 +534,9 @@ class SkTabBar @JvmOverloads constructor(
         const val LABEL_SP = 15f
         const val BEHIND_ALPHA = 100
         const val BEHIND_ICON_ALPHA = 160
+        const val CLOSE_ROOM_DP = 30f
+        const val CLOSE_ICON_DP = 21f
+        const val CLOSE_CENTER_DP = 16f
         const val MARK_WIDTH_DP = 26f
         const val MARK_ICON_DP = 22f
     }

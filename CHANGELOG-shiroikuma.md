@@ -7,6 +7,224 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+071 — 2026-12-31
+
+### 白い熊 書類管理
+
+- **Folding, unfolding or turning the phone closes no dialog any more:** the share dialog, the
+  editors of share pills and quick targets, the colour picker, the list of apps and “Open with” stay
+  open with everything entered, and fit themselves to the new width. A picture or destination being
+  chosen at that moment still arrives.
+- **The file dialog** keeps the typed name, the search and the marks in the same way.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+070 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Quick targets: any icon**
+
+- **“App icon…” and “Picture…”** stand in the editor of a quick target too, as for a share pill since
+  +069. The icon is kept with the target and travels in the export; no colour tints it. Targets
+  already set up keep their icons.
+
+**Colour picker**
+
+- The swatches wrap by the width of the dialog, so none is cut off on a narrow screen.
+- Violet is no longer among the colours offered for share pills and quick targets. What has it keeps it.
+- The icons and colours to choose from have a name that a screen reader can speak.
+
+**Access to all files**
+
+- When it is not granted, the app asks once at each start by hand, with “Grant” and “Not now”. It no
+  longer asks again each time the list comes back, nor over the request of another app.
+- The section “File dialog” of the UI page shows whether it is granted and opens Android’s page for it.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+069 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Share dialog: any icon for a pill**
+
+- **“App icon…”** in the editor of a share pill lists the installed apps, with a search by name or
+  app ID and 族 for the sister apps only. A tap takes the app’s icon.
+- **“Picture…”** takes the middle square of any picture, chosen in the file dialog.
+- Both are kept as a small picture with the pill, so they stay when the app or the picture is gone,
+  and they travel in the export.
+
+**Colour picker**
+
+- **Three sliders** for red, green and blue with their values. Swatches, sliders and the hex field
+  follow each other.
+- **A live preview** at the top: the pill itself for a share pill and a quick target, a swatch
+  everywhere else.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+068 — 2026-12-31
+
+### 白い熊 書類管理
+
+**File dialog**
+
+- **More room for what is found:** while the filters are open on the folded or half-open screen, the
+  head, the path and the storage bar step aside. They come back when the filters are closed.
+- Fixed: Cancel and the main button stand 12 dp apart, as meant, and no longer touch.
+- “How to search” by name says in three sentences what is searched and what “ -- ” does.
+
+**Clean old versions**
+
+- Fixed: builds whose version is a date without a dot, such as those of 白い熊 GNU Jami
+  (`20261218-01+…+004`), are recognised.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+067 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Share dialog: every pill can be edited**
+
+- **“Edit…” is the first row of the menu** of a long press, for an app and for a direct target alike.
+  It opens a dialog with a live preview, the name, the icon (the app’s own or one of 25 glyphs) and
+  the colour. It takes the place of “Rename”.
+- **A colour changes the glyph only.** Two switches colour the frame and the text too. An app’s own
+  icon keeps its colours.
+- **“Send to”** chooses another destination for a direct target; its place in the list stays.
+- **“Reset”** brings back the pill’s own name, icon and colours. Nothing is kept before “Save”.
+- **A small app icon** at the lower right shows where an item goes: on a direct target with a
+  picture, and on an app that wears a glyph.
+- **A destination can bring its picture**, such as that of a chat. It travels in the export with the
+  edits.
+- **A protected contact** opens the editor before it is added, with a note that its name and picture
+  will show in the share dialog. Cancel keeps nothing of it.
+- A destination that has a pill already is said to have one, and no longer replaces it silently.
+- A Termux script has “Edit…” like the others, and “Edit the script…” for the script itself.
+- New colour in the section “Dialogs” of the UI page: a caution in a dialog.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+066 — 2026-12-31
+
+### 白い熊 書類管理
+
+**File dialog: a list of its own**
+
+- **Five looks:** columns, one column, compact, tiles and large tiles. The look is remembered
+  separately for saving, for opening, for opening pictures (which begins with tiles) and for
+  choosing a directory. The tiles show pictures and videos as they look, and packages by their icon.
+- **Four orders:** by name, newest first, largest first, by kind. Directories always come first.
+- **Hidden files** are shown or left out with one tap on the eye.
+- **The places are a menu** under the first step of the path: storages, bookmarks, the directories
+  used last, and “Type a path”. The dialog has no side drawer any more. A long press anywhere on
+  the path asks for a path too.
+- **The dialog begins in the directory it was used in last**, unless the app that asks names one.
+- **Mark all / Mark none** where several files may be opened.
+- **When saving, a tap on a file takes its name.** Whether a file is replaced is asked when “Save”
+  is tapped, and is now looked up on the disk, also during a search.
+- Under the title stands what the file or directory is for, when this app itself asks.
+- Back closes the dialog; a menu or an info that is open closes first.
+- A scroll grip that can be dragged, and thin lines between the entries.
+
+**File dialog: the search**
+
+- **Three ways, as pills under the field:** Name, Tags (“ -- ”) and Regular expression. Each has its
+  sign in its colour, and the one in use has the thick frame.
+- **“How to search”** explains the way in use, with examples that go into the field when tapped.
+- **Tags are suggested while they are typed**, each with the number of files that carry it. “All
+  tags” opens a panel of the whole tag list, codes and years, to be chosen by tapping.
+- What is found is grouped by directory and narrowed by the same filters as in the file list.
+- An expression that cannot be read is explained in red under the pills.
+
+**Sharing**
+
+- **The picture viewer shares through our own share dialog**, no longer through the system’s sheet.
+
+New colours in the section “File dialog” of the UI page: tools, thin lines, scroll grip and the
+signs of the search.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+065 — 2026-12-31
+
+### 白い熊 書類管理
+
+- **File dialog on the folded screen:** where Cancel and the main button do not fit on one line, as
+  with “Use this directory” in Japanese, they stand under each other.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+064 — 2026-12-31
+
+### 白い熊 書類管理
+
+**One file dialog**
+
+- **Opening a file and choosing a directory look like saving a file**: the same dialog of almost
+  page size, for other apps and inside this one, for example in “Choose directory…” of a quick
+  target.
+- **Opening a file:** a tap marks the file with a thick frame, “Open” hands it over. Where the app
+  that asks takes several files, several can be marked, and the button says how many.
+- **Choosing a directory:** “Use this directory” takes the one that is open.
+- New colours in the section “File dialog” of the UI page: the icon for opening, and the frame of a
+  marked file.
+- Fixed: the line with the tools of the list repeated the title of the dialog; it says “Save in” or
+  “Location” now.
+- In Japanese, the count above the list says ディレクトリ.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+063 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Dialogs**
+
+- **The safe button is the main one, at the right**, in every dialog that can destroy something;
+  the button that destroys stands left of it as a thin red pill. This holds for deleting files,
+  pictures, old versions, quick targets and in the disk usage, for replacing a file, for
+  discarding changes to a text, for resetting all colours and for a new automation token.
+- **These buttons say what they do**: “Delete” and “Replace” instead of “OK”.
+- **A name conflict while copying** offers Skip as the main button and Replace in red. With a new
+  name typed in, the main button is Rename.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+062 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Share dialog**
+
+- **The list runs down to the frame of the dialog**, with no button bar under it. Where more of it
+  follows, it fades into the ground; Cancel floats over it at the bottom right.
+- **A scroll bar** that can be dragged stands in the gap beside the pills, and **a count**, such as
+  “32/37”, beside Cancel says how far down the list one is.
+- **“Add…” is now the last pill of the list**, no longer on the line of Cancel.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+061 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Share dialog**
+
+- **Direct targets.** “Add…”, on the line of Cancel, adds one destination inside another app, such
+  as a paired device of 白い熊 魔法絨毯, as a pill of its own. One tap sends there. Any app that
+  offers its destinations to the quick bar is offered here too.
+- A new target stands first and can be dragged like every row; its long-press menu renames and
+  removes it. The quick targets are a separate list and are not touched by it.
+- **Apps can be hidden** from the dialog in their long-press menu, and shown again under
+  “Add…” → “Hidden apps”.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+060 — 2026-12-31
+
+### 白い熊 書類管理
+
+**Delete stands out**
+
+- **The delete button of a bar is a solid red bin in a red ring**, in place of a thin outline that
+  was lost beside the yellow icons. Nothing in the bar moves or grows.
+- Menu rows and lists that delete show the same solid bin, without the ring.
+
+## 1.7.5+2026-10-15.07-33.g93c33396+059 — 2026-12-30
+
+### 白い熊 書類管理
+
+**Tabs**
+
+- **No lines cross any more.** The outline of a tab behind ends exactly at the line around the
+  shown tab, instead of running through its round feet, and nothing reaches below the border line.
+  The left side of the first tab is no longer half cut off by the edge of the bar.
+- **A smaller ✕ in less room**: each tab with a ✕ is 10 dp narrower. On the shown tab the ✕ has
+  the colour of the tab buttons; on the others it is dim, with a colour of its own on the UI page
+  (“Close button of the other tabs”).
+- The slant beside a tab also closes it when tapped, so that the narrower ✕ stays easy to hit.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+058 — 2026-12-30
 
 ### 白い熊 書類管理

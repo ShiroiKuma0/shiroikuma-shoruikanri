@@ -81,6 +81,7 @@ class SkGridStyleSheet(
         // Let our bordered background show instead of the sheet's own.
         (holder.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         dialog.show()
+        SkFold.hold(activity, dialog)
     }
 
     // Non-grid views: the separator line under each file, for this directory + view.

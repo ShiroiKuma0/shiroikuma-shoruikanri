@@ -50,6 +50,25 @@ class BreadcrumbLayout : HorizontalScrollView {
     private lateinit var listener: Listener
     private lateinit var data: BreadcrumbData
 
+    /**
+     * 白い熊 fork: in the file dialog the first step, the storage, opens the places and carries a
+     * ▾, and a long press anywhere asks for a path to be typed.
+     */
+    interface SkDialog {
+        fun onPlaces()
+        fun onTypePath()
+    }
+
+    var skDialog: SkDialog? = null
+        set(value) {
+            field = value
+            isFillViewport = value != null
+            itemsLayout.setOnLongClickListener {
+                skDialog?.onTypePath()
+                skDialog != null
+            }
+        }
+
     private var isLayoutDirty = true
     private var isScrollToSelectedItemPending = false
     private var isFirstScroll = true
@@ -167,7 +186,7 @@ class BreadcrumbLayout : HorizontalScrollView {
             val menu: PopupMenu = me.zhanghai.android.files.skui.SkPopupMenu(popupContext, binding.root)
                 .apply { inflate(R.menu.file_list_breadcrumb) }
             binding.root.setOnLongClickListener {
-                menu.show()
+                skDialog?.onTypePath() ?: menu.show()
                 true
             }
             binding.text.setTextColor(itemColor)
@@ -204,6 +223,21 @@ class BreadcrumbLayout : HorizontalScrollView {
                     scrollToSelectedItem()
                 } else {
                     listener.navigateTo(path)
+                }
+            }
+            skDialog?.let { dialog ->
+                val arrow = if (index == 0) {
+                    context.getDrawable(R.drawable.sk_ic_drop_down)!!.mutate().apply {
+                        setTint(skColor(SkThemeSlot.SAVE_INFO))
+                    }
+                } else {
+                    null
+                }
+                binding.text.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    null, null, arrow, null
+                )
+                if (index == 0) {
+                    binding.root.setOnClickListener { dialog.onPlaces() }
                 }
             }
             menu.setOnMenuItemClickListener {

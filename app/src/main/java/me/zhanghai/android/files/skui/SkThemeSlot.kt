@@ -111,6 +111,7 @@ enum class SkThemeSlot(
     MENU_ICON_OPEN("sk_menu_icon_open", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_open),
     MENU_ICON_WRITE("sk_menu_icon_write", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_write),
     MENU_ICON_PERSON("sk_menu_icon_person", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_person),
+    DIALOG_CAUTION("sk_dialog_caution", SkThemeGroup.DIALOGS, R.string.sk_ui_dialog_caution),
     MENU_ICON_SHARE("sk_menu_icon_share", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_share),
     MENU_ICON_VIEW("sk_menu_icon_view", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_view),
     MENU_ICON_BLOCK("sk_menu_icon_block", SkThemeGroup.MENUS, R.string.sk_ui_menu_icon_block),
@@ -186,6 +187,7 @@ enum class SkThemeSlot(
     TAB_UNSELECTED("sk_tab_unselected", SkThemeGroup.TABS, R.string.sk_ui_tab_unselected),
     TAB_FRAME("sk_tab_frame", SkThemeGroup.TABS, R.string.sk_ui_tab_frame),
     TAB_BUTTONS("sk_tab_buttons", SkThemeGroup.TABS, R.string.sk_ui_tab_buttons),
+    TAB_CLOSE("sk_tab_close", SkThemeGroup.TABS, R.string.sk_ui_tab_close),
 
     // Bottom bar (paste / pick bar)
     BOTTOM_BAR_BACKGROUND("sk_bottom_bar_background", SkThemeGroup.BOTTOM_BAR, R.string.sk_ui_bottom_bar_background),
@@ -252,11 +254,35 @@ enum class SkThemeSlot(
     SAVE_ICON_SAVE(
         "sk_save_icon_save", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_save
     ),
+    SAVE_ICON_OPEN(
+        "sk_save_icon_open", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_open
+    ),
+    SAVE_MARK(
+        "sk_save_mark", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_mark
+    ),
     SAVE_ICON_DIRECTORY(
         "sk_save_icon_directory", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_directory
     ),
     SAVE_ICON_NAME(
         "sk_save_icon_name", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_name
+    ),
+    SAVE_TOOL(
+        "sk_save_tool", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_tool
+    ),
+    SAVE_ROW_LINE(
+        "sk_save_row_line", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_row_line
+    ),
+    SAVE_GRIP(
+        "sk_save_grip", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_grip
+    ),
+    SAVE_SIGN_NAME(
+        "sk_save_sign_name", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_sign_name
+    ),
+    SAVE_SIGN_REGEX(
+        "sk_save_sign_regex", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_sign_regex
+    ),
+    SAVE_ICON_HELP(
+        "sk_save_icon_help", SkThemeGroup.SAVE_DIALOG, R.string.sk_ui_save_icon_help
     ),
 
     // Clean old versions: the timeline dialog
@@ -523,6 +549,8 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.TAB_UNSELECTED -> skColor(SkThemeSlot.TEXT_SECONDARY)
     SkThemeSlot.TAB_FRAME -> skColor(SkThemeSlot.TAB_SELECTED)
     SkThemeSlot.TAB_BUTTONS -> skColor(SkThemeSlot.ACCENT)
+    // The × of the tabs behind: #B3B300 on the default palette.
+    SkThemeSlot.TAB_CLOSE -> skBlend(0.702f)
 
     // Bottom bar
     SkThemeSlot.BOTTOM_BAR_BACKGROUND -> skColor(SkThemeSlot.BACKGROUND)
@@ -558,7 +586,7 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.DISK_LOW -> SkUi.PALETTE_RED
     SkThemeSlot.DISK_TEXT -> skColor(SkThemeSlot.TEXT_SECONDARY)
 
-    // The "Save file" dialog. Saving hands something over: orange; the directories, which hold
+    // The file dialog. Saving hands something over: orange; the directories, which hold
     // things, heavy blue; the name, which is words, light blue. The files that are there
     // already stand back in the dim yellow.
     SkThemeSlot.SAVE_SURROUND -> skColor(SkThemeSlot.BACKGROUND).withAlphaFraction(0.7f)
@@ -573,8 +601,16 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
     SkThemeSlot.SAVE_FIELD_TEXT -> skColor(SkThemeSlot.FIELD_TEXT)
     SkThemeSlot.SAVE_FIELD_FRAME -> skColor(SkThemeSlot.FIELD_FRAME)
     SkThemeSlot.SAVE_ICON_SAVE -> SkUi.PALETTE_ICON_ORANGE
+    SkThemeSlot.SAVE_ICON_OPEN -> SkUi.PALETTE_ICON_SKY
+    SkThemeSlot.SAVE_MARK -> skColor(SkThemeSlot.ACCENT)
     SkThemeSlot.SAVE_ICON_DIRECTORY -> SkUi.PALETTE_ICON_BLUE
     SkThemeSlot.SAVE_ICON_NAME -> SkUi.PALETTE_ICON_SKY
+    SkThemeSlot.SAVE_TOOL -> skColor(SkThemeSlot.TOOLBAR_ICONS)
+    SkThemeSlot.SAVE_ROW_LINE -> skBlend(0.3f)
+    SkThemeSlot.SAVE_GRIP -> skColor(SkThemeSlot.ACCENT)
+    SkThemeSlot.SAVE_SIGN_NAME -> SkUi.PALETTE_ICON_ROSE
+    SkThemeSlot.SAVE_SIGN_REGEX -> SkUi.PALETTE_ICON_ORANGE
+    SkThemeSlot.SAVE_ICON_HELP -> SkUi.PALETTE_ICON_BLUE
 
     // Clean old versions: red goes, green stays; the parts of a version each in their colour
     // (no magenta and no pale blue or green: 白い熊's colour rules of 2026-11-23).
@@ -591,6 +627,7 @@ private fun skDefault(slot: SkThemeSlot): Int = when (slot) {
 
     // Quick targets: send blue, move the accent yellow (send and move are the main two),
     // copy a dim yellow (白い熊, 2026-12-25).
+    SkThemeSlot.DIALOG_CAUTION -> SkUi.PALETTE_ICON_ORANGE
     SkThemeSlot.QUICK_SEND -> SkUi.PALETTE_SEND_BLUE
     SkThemeSlot.QUICK_COPY -> SkUi.PALETTE_DIM_YELLOW
     SkThemeSlot.QUICK_MOVE -> skColor(SkThemeSlot.ACCENT)

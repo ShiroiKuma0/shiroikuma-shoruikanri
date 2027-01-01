@@ -266,6 +266,7 @@ object SkLanguage {
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         dialog.show()
+        SkFold.hold(activity, dialog)
         // Open with the current row in view.
         currentRow?.let { view -> scroll.post { scroll.scrollTo(0, maxOf(0, view.top - dp(48f))) } }
     }

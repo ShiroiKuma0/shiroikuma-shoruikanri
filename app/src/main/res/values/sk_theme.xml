@@ -106,7 +106,7 @@
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Sk.Pill</item>
     </style>
 
-    <!-- A dialog that deletes: its main button takes the danger role. -->
+    <!-- A dialog that destroys: its negative button takes the danger role, the main one is safe. -->
     <style name="ThemeOverlay.Sk.MaterialAlertDialog.Destructive">
         <item name="skDestructiveDialog">true</item>
     </style>

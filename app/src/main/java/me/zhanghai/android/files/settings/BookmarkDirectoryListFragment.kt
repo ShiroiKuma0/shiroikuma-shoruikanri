@@ -18,6 +18,7 @@ import com.h6ah4i.android.widget.advrecyclerview.animator.DraggableItemAnimator
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
 import java8.nio.file.Path
+import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.BookmarkDirectoryListFragmentBinding
 import me.zhanghai.android.files.filelist.FileListActivity
 import me.zhanghai.android.files.navigation.BookmarkDirectories
@@ -34,7 +35,7 @@ import me.zhanghai.android.files.util.startActivitySafe
 
 class BookmarkDirectoryListFragment : Fragment(), BookmarkDirectoryListAdapter.Listener {
     private val openPathLauncher =
-        registerForActivityResult(FileListActivity.OpenDirectoryContract(), ::onOpenPathResult)
+        registerForActivityResult(FileListActivity.OpenDirectoryContract { it.getText(R.string.sk_fd_for_bookmark) }, ::onOpenPathResult)
 
     private lateinit var binding: BookmarkDirectoryListFragmentBinding
 
