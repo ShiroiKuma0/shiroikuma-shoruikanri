@@ -17,7 +17,7 @@ pinches out into a zoomable wall of the whole directory**, a **built-in audio mi
 
 Installs **side-by-side** with the official Material Files (app ID `shiroikuma.shoruikanri`).
 
-**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+058`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
+**📥 Latest release: [`1.7.5+2026-10-15.07-33.g93c33396+071`](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-shoruikanri/releases)
 
 </div>
 
@@ -195,19 +195,24 @@ files to the paired PC without asking which device, and the transfer shows in a 
 the file list** instead of a second app taking the screen. Any other app can offer its destinations the
 same way.
 
-## 📥 A save dialog worth looking at
+## 📥 One file dialog worth looking at
 
-When another app asks where to save a file, 書類管理 answers with a **framed, almost page-size
-dialog** over that app: what is being saved and by whom, the path, the list with **directories in
-colour and files standing back**, a **New directory** pill, a clear name field, and Cancel and Save
-where you expect them — on a folded phone and an unfolded one, with the keyboard open or not.
+Saving, opening and choosing a directory share one **framed, almost page-size dialog** — when another
+app asks, standing over that app, and inside 書類管理 itself. It has **five looks** from columns to
+large tiles with real thumbnails, four orders, a menu of places with the directories you used last,
+and the tools to make a directory or type a path. Its **search** works by name, by the tags in file
+names or by regular expression, suggests tags while you type and narrows the result with the same
+filters as the file list. **Fold or turn the phone** and it stays as it is, with the name, the search
+and the marks.
 
 ## 📤 Share & Termux, your way
 
 A custom share dialog you arrange yourself — every target an outlined pill with its own icon, in two
 columns on a wide screen: **long-press any pill and drag it where you want it**,
 and that order is remembered for every future share — the app you actually use is one tap away
-instead of buried alphabetically. Alongside the normal apps it carries an **AutoShare** command
+instead of buried alphabetically. Add **one device or chat inside another app** as a pill of its own,
+**hide** the apps you never share to, and **edit any pill**: its name, its colours, and its icon — a
+glyph, the icon of any installed app, or a picture of yours. Alongside the normal apps it carries an **AutoShare** command
 entry and **one-click Termux script targets** that run a script on the selected file’s real path. It
 works the other way too: **share files from any app into 書類管理** and have them piped straight to a
 Termux script, with one-tap share tiles.
