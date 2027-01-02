@@ -7,6 +7,22 @@ version, the upstream commit the fork is rebased on (UTC), and our build counter
 three digits so builds sort in order. Builds up to `1.7.5+021` carry no commit pin. This fork
 installs side-by-side with upstream under the app ID `shiroikuma.shoruikanri`.
 
+## 1.7.5+2026-10-15.07-33.g93c33396+072 — 2027-01-02
+
+### 白い熊 書類管理
+
+- **The opened filters of a search no longer flicker while the list is dragged.** They hid while the
+  finger was still on the list; the list then moved under the finger, took that for a pull back and
+  showed them again. Now they hide and come back only once the finger is off the list, and the rows
+  are kept in their place. The same holds in the file dialog.
+- **They hide only when the list is scrolled further than their own height**, and a little more.
+- **At the top of the list they are always there.** With a short result they could hide for good,
+  because the list no longer scrolled; only the fold button, tapped twice, brought them back.
+
+### Upstream Material Files
+
+Nothing new: still on `93c33396`, as the release before.
+
 ## 1.7.5+2026-10-15.07-33.g93c33396+071 — 2027-01-01
 
 ### 白い熊 書類管理
